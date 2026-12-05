@@ -32,3 +32,6 @@ spec:
     helm:
       values: |
         captain_domain: {{ .Values.captain_domain }}
+        {{- with .Values.otel.collector.values }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

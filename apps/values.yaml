@@ -115,6 +115,13 @@ otel:
     # TODO: back to main once GlueOps/otel-resources-helm feat/trace-exporter-retry-queue is merged
     targetRevision: fix/spanmetrics-drop-ip-dimensions
     path: .
+    # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
+    values:
+      collector:
+        # Copy of the SERVER spans, stripped to their client IP, to the otlp-spans-ip topic on Tempo's Kafka for
+        # ip-agg-streams. Create the topic (6 partitions) before turning this on.
+        ipAggKafka:
+          enabled: false
 
   manager:
     image:
