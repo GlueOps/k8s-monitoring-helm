@@ -171,6 +171,43 @@ otel:
         cpu: 100m
         memory: 64Mi    
 
+ip_agg_streams:
+  # -- Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to
+  # Prometheus as ip_agg_top_ip_requests. Turn on together with otel.collector.values.collector.ipAggKafka.enabled,
+  # which feeds it.
+  enabled: false
+  image: ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302
+  # -- Kafka CLI image of the init container that creates the input topic
+  kafkaImage: docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
+  kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
+  # -- Consumer group and prefix of the app's internal topics
+  applicationId: ip-agg-streams
+  inputTopic: otlp-spans-ip
+  # -- Must match the collector's kafka/ip_agg encoding
+  inputFormat: otlp_proto
+  # -- Partitions of the input topic when the init container creates it. replicas * streamThreads <= partitions.
+  partitions: 6
+  inputRetentionMs: 3600000
+  replicas: 2
+  streamThreads: 3
+  # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
+  remoteWriteUrls:
+    - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
+    - http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
+  # -- IPs pushed per pod (ORDER BY count DESC LIMIT topIps)
+  topIps: 10
+  window:
+    # -- Rolling window: requests of the last `size`, moving one `bucket` at a time
+    size: 24h
+    bucket: 1h
+  pushInterval: 60s
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1536Mi
+    limits:
+      memory: 1536Mi
+
 tempo:
   # -- filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage.
   # https://grafana.com/docs/tempo/latest/configuration/#storage
