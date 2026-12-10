@@ -87,7 +87,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | host_network.nginx_public.controller.host_port.ports.http | int | `45030` |  |
 | host_network.nginx_public.controller.host_port.ports.https | int | `45031` |  |
 | ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
-| ip_agg_streams.enabled | bool | `false` | Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Turn on together with otel.collector.values.collector.ipAggKafka.enabled, which feeds it. |
+| ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Fed by otel.collector.values.collector.ipAggKafka.enabled; without it the app runs but has nothing to count. |
 | ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302"` |  |
 | ip_agg_streams.inputFormat | string | `"otlp_proto"` | Must match the collector's kafka/ip_agg encoding |
 | ip_agg_streams.inputRetentionMs | int | `3600000` |  |
