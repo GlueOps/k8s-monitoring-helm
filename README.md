@@ -67,7 +67,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | captain_domain | string | `"placeholder_captain_domain"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"docker.io"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.repository | string | `"grafana/grafana"` |  |
-| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.0.1-security-01@sha256:2d1f9ae67c1778d33e291d4c3c759cd8b650e67491f02533499eb950e075eeb5"` |  |
+| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.registry | string | `"ghcr.io"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.repository | string | `"glueops/metacontroller-operator-loki-rule-group"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.tag | string | `"50357243c2743adda4a4477888a1ea89cd9c0a9c@sha256:edf1ab4162db842452257540c9f5a20b4b79c9aaf78523e019f10f3a9338d038"` |  |
@@ -93,7 +93,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | ip_agg_streams.inputRetentionMs | int | `3600000` |  |
 | ip_agg_streams.inputTopic | string | `"otlp-spans-ip"` |  |
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
-| ip_agg_streams.kafkaImage | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7"` | Kafka CLI image of the init container that creates the input topic |
+| ip_agg_streams.kafkaImage | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | Kafka CLI image of the init container that creates the input topic |
 | ip_agg_streams.partitions | int | `6` | Partitions of the input topic when the init container creates it. replicas * streamThreads <= partitions. |
 | ip_agg_streams.pushInterval | string | `"60s"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
@@ -135,9 +135,9 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | otel.manager.autoInstrumentationImage.python.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"` |  |
 | otel.manager.autoInstrumentationImage.python.tag | string | `"0.63b1@sha256:b3921dc289d7040259cca76faa6e53c6712e21c146377d1c9980ce5704e32445"` |  |
 | otel.manager.collectorImage.repository | string | `"otel/opentelemetry-collector-contrib"` |  |
-| otel.manager.collectorImage.tag | string | `"0.157.0@sha256:f2f01157055a9b2aab9df7118e1f1c9abf345e99b23bc7a2bc791db374a7d0f6"` |  |
+| otel.manager.collectorImage.tag | string | `"0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"` |  |
 | otel.manager.image.repository | string | `"ghcr.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
-| otel.manager.image.tag | string | `"0.152.0@sha256:3c80c1f39d15ec85a894d6ef2dfc19ce77c6050cd627b7cb071708ad67d441c0"` |  |
+| otel.manager.image.tag | string | `"v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"` |  |
 | otel.manager.opampBridgeImage.repository | string | `""` |  |
 | otel.manager.opampBridgeImage.tag | string | `""` |  |
 | otel.manager.resources.limits.cpu | string | `"100m"` |  |
@@ -161,7 +161,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | prometheus.volume_claim_storage_request | string | `"50"` | Volume of storage requested for each Prometheus PVC, in Gi |
 | tempo.compaction_block_retention | string | `"168h"` |  |
 | tempo.kafka.heapOpts | string | `"-Xms1g -Xmx1g"` | JVM heap; keep it under the memory limit, the rest is page cache |
-| tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7"` | broker image (KRaft, broker and controller in one process) |
+| tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
 | tempo.kafka.nodeFailureTolerationSeconds | int | `30` | seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300) |
 | tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic; block-builder and live-store run one replica per partition |
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
