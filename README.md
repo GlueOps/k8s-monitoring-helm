@@ -86,6 +86,25 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | host_network.kube_pometheus_stack.prometheusOperator.tls.internal_port | int | `45040` |  |
 | host_network.nginx_public.controller.host_port.ports.http | int | `45030` |  |
 | host_network.nginx_public.controller.host_port.ports.https | int | `45031` |  |
+| ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
+| ip_agg_streams.enabled | bool | `false` | Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Turn on together with otel.collector.values.collector.ipAggKafka.enabled, which feeds it. |
+| ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302"` |  |
+| ip_agg_streams.inputFormat | string | `"otlp_proto"` | Must match the collector's kafka/ip_agg encoding |
+| ip_agg_streams.inputRetentionMs | int | `3600000` |  |
+| ip_agg_streams.inputTopic | string | `"otlp-spans-ip"` |  |
+| ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
+| ip_agg_streams.kafkaImage | string | `"docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7"` | Kafka CLI image of the init container that creates the input topic |
+| ip_agg_streams.partitions | int | `6` | Partitions of the input topic when the init container creates it. replicas * streamThreads <= partitions. |
+| ip_agg_streams.pushInterval | string | `"60s"` |  |
+| ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
+| ip_agg_streams.replicas | int | `2` |  |
+| ip_agg_streams.resources.limits.memory | string | `"1536Mi"` |  |
+| ip_agg_streams.resources.requests.cpu | string | `"500m"` |  |
+| ip_agg_streams.resources.requests.memory | string | `"1536Mi"` |  |
+| ip_agg_streams.streamThreads | int | `3` |  |
+| ip_agg_streams.topIps | int | `10` | IPs pushed per pod (ORDER BY count DESC LIMIT topIps) |
+| ip_agg_streams.window.bucket | string | `"1h"` |  |
+| ip_agg_streams.window.size | string | `"24h"` | Rolling window: requests of the last `size`, moving one `bucket` at a time |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
 | loki.chunkConfig.batchSize | int | `2` |  |
 | loki.chunkConfig.maxItemMemory | int | `2` |  |
