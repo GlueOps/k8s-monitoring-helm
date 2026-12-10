@@ -82,6 +82,12 @@ spec:
                   initContainers:
                     - name: create-topic
                       image: {{ $v.kafkaImage | quote }}
+                      # apache/kafka runs as USER appuser (uid 1000), a name the kubelet cannot check against
+                      # the pod's runAsNonRoot, so pin the uid as the Tempo broker does.
+                      securityContext:
+                        runAsUser: 1000
+                        runAsGroup: 1000
+                        allowPrivilegeEscalation: false
                       command: ["sh", "-c"]
                       args:
                         - /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --if-not-exists

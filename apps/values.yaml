@@ -178,7 +178,7 @@ ip_agg_streams:
   enabled: true
   image: ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302
   # -- Kafka CLI image of the init container that creates the input topic
-  kafkaImage: docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
+  kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
   # -- Consumer group and prefix of the app's internal topics
   applicationId: ip-agg-streams
@@ -229,7 +229,7 @@ tempo:
   # block-builders/live-stores. Nothing in it outlives a block-builder cycle, so it has no PVC.
   kafka:
     # -- broker image (KRaft, broker and controller in one process)
-    image: docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
+    image: dockerhub.repo.gpkg.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
     # -- partitions of the tempo-traces topic; block-builder and live-store run one replica per partition
     partitions: 3
     # -- how long the broker keeps spans; only matters while block-builders are down
