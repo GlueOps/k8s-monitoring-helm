@@ -119,9 +119,10 @@ otel:
     values:
       collector:
         # Copy of the SERVER spans, stripped to their client IP, to the otlp-spans-ip topic on Tempo's Kafka for
-        # ip-agg-streams. Create the topic (6 partitions) before turning this on.
+        # ip-agg-streams. On by default with ip_agg_streams, whose init container (wave 7) creates the topic with its
+        # partitions before this collector (wave 8). Turn both off together.
         ipAggKafka:
-          enabled: false
+          enabled: true
 
   manager:
     image:
