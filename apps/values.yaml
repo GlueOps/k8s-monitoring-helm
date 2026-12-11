@@ -113,16 +113,24 @@ otel:
   collector:
     repoURL: https://github.com/GlueOps/otel-resources-helm.git
     # TODO: back to main once GlueOps/otel-resources-helm feat/trace-exporter-retry-queue is merged
-    targetRevision: feat/trace-exporter-retry-queue
+    targetRevision: fix/spanmetrics-drop-ip-dimensions
     path: .
+    # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
+    values:
+      collector:
+        # Copy of the SERVER spans, stripped to their client IP, to the otlp-spans-ip topic on Tempo's Kafka for
+        # ip-agg-streams. On by default with ip_agg_streams, whose init container (wave 7) creates the topic with its
+        # partitions before this collector (wave 8). Turn both off together.
+        ipAggKafka:
+          enabled: true
 
   manager:
     image:
       repository: ghcr.io/open-telemetry/opentelemetry-operator/opentelemetry-operator
-      tag: "0.152.0@sha256:3c80c1f39d15ec85a894d6ef2dfc19ce77c6050cd627b7cb071708ad67d441c0"
+      tag: "v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"
     collectorImage:
       repository: "otel/opentelemetry-collector-contrib"
-      tag: 0.157.0@sha256:f2f01157055a9b2aab9df7118e1f1c9abf345e99b23bc7a2bc791db374a7d0f6
+      tag: 0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     opampBridgeImage:
       repository: ""
       tag: ""
@@ -135,16 +143,16 @@ otel:
     autoInstrumentationImage:
       java:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java"
-        tag: "2.28.1@sha256:41b92978e61d13d4f32c6eb20c6ae7821a73ffdec8539bc6a73858e884b411d8"
+        tag: "2.34.0@sha256:9e32040d5521bc5771c1290e7757131f7f4032fb3ecdece37781a5f118d4ae64"
       nodejs:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs"
-        tag: "0.76.0@sha256:ff253cd68f96e372c9925b1dc369ff6d0e1dcd94b8629ddbb47e5dc011b245ad"
+        tag: "0.83.1-2@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932"
       python:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"
-        tag: "0.63b1@sha256:b3921dc289d7040259cca76faa6e53c6712e21c146377d1c9980ce5704e32445"
+        tag: "0.66b3@sha256:a7ded29acf700c2177af8f655281d6f98254762dfe3da4adb4945845b8602f21"
       dotnet:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-dotnet"
-        tag: "1.15.0@sha256:93bd2314f6407d00f462fcd4220211ecfecb31d09a8b46a979dbdb287a8eee66"
+        tag: "1.20.0@sha256:0b03b28662fe84a8301563575ce620b64d69d1db51fdd4ca284157825d9f3652"
       apacheHttpd:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"
         tag: "1.0.4@sha256:97ccd0c314b641ed36208502fb78490a030677c4923b03a0841d60ed01727081"
@@ -163,6 +171,43 @@ otel:
       requests:
         cpu: 100m
         memory: 64Mi    
+
+ip_agg_streams:
+  # -- Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to
+  # Prometheus as ip_agg_top_ip_requests. Fed by otel.collector.values.collector.ipAggKafka.enabled; without it the
+  # app runs but has nothing to count.
+  enabled: true
+  image: ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302
+  # -- Kafka CLI image of the init container that creates the input topic
+  kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
+  kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
+  # -- Consumer group and prefix of the app's internal topics
+  applicationId: ip-agg-streams
+  inputTopic: otlp-spans-ip
+  # -- Must match the collector's kafka/ip_agg encoding
+  inputFormat: otlp_proto
+  # -- Partitions of the input topic when the init container creates it. replicas * streamThreads <= partitions.
+  partitions: 6
+  inputRetentionMs: 3600000
+  replicas: 2
+  streamThreads: 3
+  # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
+  remoteWriteUrls:
+    - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
+    - http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
+  # -- IPs pushed per pod (ORDER BY count DESC LIMIT topIps)
+  topIps: 10
+  window:
+    # -- Rolling window: requests of the last `size`, moving one `bucket` at a time
+    size: 24h
+    bucket: 1h
+  pushInterval: 60s
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1536Mi
+    limits:
+      memory: 1536Mi
 
 tempo:
   # -- filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage.
@@ -185,7 +230,7 @@ tempo:
   # block-builders/live-stores. Nothing in it outlives a block-builder cycle, so it has no PVC.
   kafka:
     # -- broker image (KRaft, broker and controller in one process)
-    image: docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
+    image: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
     # -- partitions of the tempo-traces topic; block-builder and live-store run one replica per partition
     partitions: 3
     # -- how long the broker keeps spans; only matters while block-builders are down
@@ -267,7 +312,7 @@ container_images:
       image:
         registry: docker.io
         repository: grafana/grafana
-        tag: 13.0.1-security-01@sha256:2d1f9ae67c1778d33e291d4c3c759cd8b650e67491f02533499eb950e075eeb5
+        tag: 13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
   app_loki_alert_group_controller:
     loki_alert_group_controller:
       image:

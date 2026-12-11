@@ -1,0 +1,157 @@
+{{- if .Values.ip_agg_streams.enabled }}
+{{- $v := .Values.ip_agg_streams }}
+# ip-agg-streams (GlueOps/ip-aggs-steams): the busiest client IPs of a rolling 24h window, counted from the SERVER spans
+# the collector copies to Tempo's Kafka (otel.collector.values.collector.ipAggKafka), top list remote-written to both
+# Prometheus replicas. A StatefulSet so the pod names, and with them the `instance` label of the pushed series, survive
+# restarts. State is on an emptyDir; Kafka Streams restores it from its changelog topic.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: glueops-core-ip-agg-streams
+  annotations:
+    # before the collector (8): the init container creates the input topic with its partitions, an auto-created one
+    # would get the broker's default of 1
+    argocd.argoproj.io/sync-wave: "7"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  destination:
+    name: "in-cluster"
+    namespace: glueops-core-monitoring
+  project: glueops-core
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m0s
+      limit: 5
+  source:
+    repoURL: https://helm.gpkg.io/project-template
+    chart: app
+    targetRevision: 0.19.0
+    helm:
+      values: |
+        appName: 'glueops-core-ip-agg-streams'
+        customResources:
+          - |-
+            apiVersion: v1
+            kind: Service
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              clusterIP: None
+              selector:
+                app: ip-agg-streams
+              ports:
+                - name: http
+                  port: 8080
+                  targetPort: http
+          - |-
+            apiVersion: apps/v1
+            kind: StatefulSet
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              serviceName: ip-agg-streams
+              replicas: {{ $v.replicas }}
+              podManagementPolicy: Parallel
+              selector:
+                matchLabels:
+                  app: ip-agg-streams
+              template:
+                metadata:
+                  labels:
+                    app: ip-agg-streams
+                spec:
+                  terminationGracePeriodSeconds: 60
+                  securityContext:
+                    runAsNonRoot: true
+                    fsGroup: 10001
+                  {{- toYaml .Values.glueops_node_and_tolerations | nindent 18 }}
+                  initContainers:
+                    - name: create-topic
+                      image: {{ $v.kafkaImage | quote }}
+                      # apache/kafka runs as USER appuser (uid 1000), a name the kubelet cannot check against
+                      # the pod's runAsNonRoot, so pin the uid as the Tempo broker does.
+                      securityContext:
+                        runAsUser: 1000
+                        runAsGroup: 1000
+                        allowPrivilegeEscalation: false
+                      command: ["sh", "-c"]
+                      args:
+                        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --if-not-exists
+                          --topic "$TOPIC" --partitions "$PARTITIONS" --config retention.ms="$RETENTION_MS"
+                          --config compression.type=producer
+                      env:
+                        - {name: BOOTSTRAP, value: {{ $v.kafkaBootstrapServers | quote }}}
+                        - {name: TOPIC, value: {{ $v.inputTopic | quote }}}
+                        - {name: PARTITIONS, value: {{ $v.partitions | int64 | quote }}}
+                        - {name: RETENTION_MS, value: {{ $v.inputRetentionMs | int64 | quote }}}
+                      resources:
+                        requests: {cpu: 50m, memory: 256Mi}
+                        limits: {memory: 512Mi}
+                  containers:
+                    - name: app
+                      image: {{ $v.image | quote }}
+                      ports:
+                        - {name: http, containerPort: 8080}
+                      env:
+                        - name: POD_NAME
+                          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+                        - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $v.kafkaBootstrapServers | quote }}}
+                        - {name: KAFKA_APPLICATION_ID, value: {{ $v.applicationId | quote }}}
+                        - {name: KAFKA_STREAM_THREADS, value: {{ $v.streamThreads | quote }}}
+                        - {name: INPUT_TOPIC, value: {{ $v.inputTopic | quote }}}
+                        - {name: INPUT_FORMAT, value: {{ $v.inputFormat | quote }}}
+                        - {name: REMOTE_WRITE_URLS, value: {{ join "," $v.remoteWriteUrls | quote }}}
+                        - {name: TOP_IPS, value: {{ $v.topIps | quote }}}
+                        - {name: WINDOW_SIZE, value: {{ $v.window.size | quote }}}
+                        - {name: WINDOW_BUCKET, value: {{ $v.window.bucket | quote }}}
+                        - {name: PUSH_INTERVAL, value: {{ $v.pushInterval | quote }}}
+                        - {name: ROCKSDB_CACHE_MB, value: "128"}
+                        - {name: ROCKSDB_WRITE_BUFFER_MB, value: "64"}
+                      readinessProbe:
+                        httpGet: {path: /actuator/health/readiness, port: http}
+                        periodSeconds: 10
+                      livenessProbe:
+                        httpGet: {path: /actuator/health/liveness, port: http}
+                        initialDelaySeconds: 60
+                        periodSeconds: 20
+                      resources:
+                        {{- toYaml $v.resources | nindent 24 }}
+                      volumeMounts:
+                        - {name: state, mountPath: /state}
+                  volumes:
+                    - name: state
+                      emptyDir:
+                        sizeLimit: 5Gi
+          - |-
+            # health metrics (input spans by outcome, Kafka Streams lag, push results); the IP top list itself is
+            # remote-written, not scraped
+            apiVersion: monitoring.coreos.com/v1
+            kind: ServiceMonitor
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              selector:
+                matchLabels:
+                  app: ip-agg-streams
+              sampleLimit: 5000
+              endpoints:
+                - port: http
+                  path: /actuator/prometheus
+                  interval: 30s
+{{- end }}
