@@ -121,6 +121,9 @@ otel:
         # Copy of the SERVER spans, stripped to their client IP, to the otlp-spans-ip topic on Tempo's Kafka for
         # ip-agg-streams. On by default with ip_agg_streams, whose init container (wave 7) creates the topic with its
         # partitions before this collector (wave 8). Turn both off together.
+        # After a restart of Tempo's Kafka broker the collector must be restarted too (UNKNOWN_TOPIC_ID on the recreated
+        # topic; see ipAggKafka in otel-resources-helm's values.yaml):
+        #   kubectl -n glueops-core-monitoring rollout restart daemonset/otel-collector
         ipAggKafka:
           enabled: true
 
