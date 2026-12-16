@@ -116,16 +116,12 @@ otel:
     targetRevision: fix/spanmetrics-drop-ip-dimensions
     path: .
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
-    values:
-      collector:
-        # Copy of the SERVER spans, stripped to their client IP, to the otlp-spans-ip topic on Tempo's Kafka for
-        # ip-agg-streams. On by default with ip_agg_streams, whose init container (wave 7) creates the topic with its
-        # partitions before this collector (wave 8). Turn both off together.
-        # After a restart of Tempo's Kafka broker the collector must be restarted too (UNKNOWN_TOPIC_ID on the recreated
-        # topic; see ipAggKafka in otel-resources-helm's values.yaml):
-        #   kubectl -n glueops-core-monitoring rollout restart daemonset/otel-collector
-        ipAggKafka:
-          enabled: true
+    # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) takes
+    # enabled, brokers, topic and encoding from ip_agg_streams; setting them here has no effect. After a restart of
+    # Tempo's Kafka broker the collector must be restarted too (UNKNOWN_TOPIC_ID on the recreated topic; see ipAggKafka
+    # in otel-resources-helm's values.yaml):
+    #   kubectl -n glueops-core-monitoring rollout restart daemonset/otel-collector
+    values: {}
 
   manager:
     image:
@@ -177,11 +173,11 @@ otel:
 
 ip_agg_streams:
   # -- Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to
-  # Prometheus as ip_agg_top_ip_requests. Fed by otel.collector.values.collector.ipAggKafka.enabled; without it the
-  # app runs but has nothing to count.
+  # Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm
+  # collector.ipAggKafka) on or off, with the brokers, topic and format below.
   enabled: true
   image: ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302
-  # -- Kafka CLI image of the init container that creates the input topic
+  # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
   kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
   # -- Consumer group and prefix of the app's internal topics
@@ -189,9 +185,20 @@ ip_agg_streams:
   inputTopic: otlp-spans-ip
   # -- Must match the collector's kafka/ip_agg encoding
   inputFormat: otlp_proto
-  # -- Partitions of the input topic when the init container creates it. replicas * streamThreads <= partitions.
+  # -- Partitions of the input topic. replicas * streamThreads <= partitions. Raised on an existing topic with fewer
+  # (e.g. one the collector auto-created); Kafka cannot lower them.
   partitions: 6
+  # -- Input topic retention. The counts live in the app, so this only has to cover consumer downtime.
   inputRetentionMs: 3600000
+  # -- Input topic byte cap per partition (closed segments only). partitions x (this + inputSegmentBytes) counts
+  # against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 6 holds roughly 30M spans.
+  inputRetentionBytesPerPartition: 268435456
+  # -- Input topic segment size and age. Retention deletes only closed segments, so these must be well below the
+  # retention limits; the broker's 256 MiB segments would keep about 1.5 GiB past the cap.
+  inputSegmentBytes: 67108864
+  inputSegmentMs: 600000
+  # -- How often the topic-reconcile sidecar re-creates the input topic and re-applies its partitions and configs
+  topicReconcileSeconds: 60
   replicas: 2
   streamThreads: 3
   # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
@@ -238,7 +245,10 @@ tempo:
     partitions: 3
     # -- how long the broker keeps spans; only matters while block-builders are down
     retentionHours: 6
-    # -- per-partition byte cap; partitions x this must stay below sizeLimit
+    # -- per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit:
+    # tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip ip_agg_streams.partitions x
+    # (inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' internal topics (changelog and
+    # repartition, small). Defaults: 3 x 2.25 GiB + 6 x 320 MiB = about 8.6 GiB of 10 GiB.
     retentionBytesPerPartition: 2147483648
     # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
     sizeLimit: 10Gi
