@@ -173,11 +173,13 @@ otel:
         memory: 64Mi    
 
 ip_agg_streams:
-  # -- Deploy ip-agg-streams (GlueOps/ip-aggs-steams): the top client IPs of a rolling 24h window, remote-written to
+  # -- Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to
   # Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm
   # collector.ipAggKafka) on or off, with the brokers, topic and format below.
   enabled: true
-  image: ghcr.io/glueops/ip-aggs-steams:6c97638@sha256:4aa2dc9effa37878bc6eaa4c8e15b37c7fbd9bc2a5925b018514c56791863302
+  # -- ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart
+  # (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged.
+  image: ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5
   # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
   kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092

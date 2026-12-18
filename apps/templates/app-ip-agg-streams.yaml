@@ -17,7 +17,7 @@ while true; do
   ensure || echo "topic $TOPIC: reconcile failed, retrying in $1s"
   sleep "$1"
 done` }}
-# ip-agg-streams (GlueOps/ip-aggs-steams): the busiest client IPs of a rolling 24h window, counted from the SERVER spans
+# ip-agg-streams (GlueOps/ip-aggs-streams): the busiest client IPs of a rolling 24h window, counted from the SERVER spans
 # the collector copies to Tempo's Kafka (otel.collector.values.collector.ipAggKafka), top list remote-written to both
 # Prometheus replicas. A StatefulSet so the pod names, and with them the `instance` label of the pushed series, survive
 # restarts. State is on an emptyDir; after a pod restart Kafka Streams restores it from its changelog topic. A restart of
