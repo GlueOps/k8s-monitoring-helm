@@ -119,8 +119,9 @@ otel:
     # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) takes
     # enabled, brokers, topic and encoding from ip_agg_streams; setting them here has no effect. After a restart of
     # Tempo's Kafka broker the collector must be restarted too (UNKNOWN_TOPIC_ID on the recreated topic; see ipAggKafka
-    # in otel-resources-helm's values.yaml):
+    # in otel-resources-helm's values.yaml), and so must the Tempo distributors (see the broker in apps-tempo.yaml):
     #   kubectl -n glueops-core-monitoring rollout restart daemonset/otel-collector
+    #   kubectl -n glueops-core-monitoring rollout restart deployment/glueops-core-tempo-distributor
     values: {}
 
   manager:

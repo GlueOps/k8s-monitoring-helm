@@ -142,6 +142,14 @@ spec:
         # one process) as a Deployment on an emptyDir: Kafka only buffers spans until the block-builders have written
         # them to object storage, so it keeps no state worth a PVC. A restart or reschedule of the broker pod loses the
         # spans not yet in a block (up to one block-builder cycle) and the topic is re-created on the next write.
+        # The re-created tempo-traces has a new topic ID, and a running Tempo pod keeps the old one: Tempo 3.1.1 uses
+        # franz-go 1.21.2, whose producer never replaces a partition's topic ID (newer franz-go refuses new IDs
+        # outright). Every distributor push then fails with UNKNOWN_TOPIC_ID until the distributors restart, so
+        # the collectors' Tempo export fails too. Reproduced with Kafka 4.4.0 and franz-go 1.21.2 in Tempo's writer
+        # settings: still failing after 3 min (18 metadata refreshes), while a new client worked at once. A consumer
+        # in the same test also stuck on UNKNOWN_TOPIC_ID; block-builder, live-store and metrics-generator read the
+        # topic with franz-go too and were not tested, so restart them if they stop advancing. After a broker restart:
+        #   kubectl -n glueops-core-monitoring rollout restart deployment/glueops-core-tempo-distributor
         extraObjects:
           - apiVersion: v1
             kind: Service
