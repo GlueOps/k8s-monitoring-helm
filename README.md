@@ -67,7 +67,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | captain_domain | string | `"placeholder_captain_domain"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"docker.io"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.repository | string | `"grafana/grafana"` |  |
-| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.0.1-security-01@sha256:2d1f9ae67c1778d33e291d4c3c759cd8b650e67491f02533499eb950e075eeb5"` |  |
+| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.registry | string | `"ghcr.io"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.repository | string | `"glueops/metacontroller-operator-loki-rule-group"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.tag | string | `"50357243c2743adda4a4477888a1ea89cd9c0a9c@sha256:edf1ab4162db842452257540c9f5a20b4b79c9aaf78523e019f10f3a9338d038"` |  |
@@ -86,6 +86,29 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | host_network.kube_pometheus_stack.prometheusOperator.tls.internal_port | int | `45040` |  |
 | host_network.nginx_public.controller.host_port.ports.http | int | `45030` |  |
 | host_network.nginx_public.controller.host_port.ports.https | int | `45031` |  |
+| ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
+| ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
+| ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5"` | ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged. |
+| ip_agg_streams.inputFormat | string | `"otlp_proto"` | Must match the collector's kafka/ip_agg encoding |
+| ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 6 holds roughly 30M spans. |
+| ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
+| ip_agg_streams.inputSegmentBytes | int | `67108864` | Input topic segment size and age. Retention deletes only closed segments, so these must be well below the retention limits; the broker's 256 MiB segments would keep about 1.5 GiB past the cap. |
+| ip_agg_streams.inputSegmentMs | int | `600000` |  |
+| ip_agg_streams.inputTopic | string | `"otlp-spans-ip"` |  |
+| ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
+| ip_agg_streams.kafkaImage | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | Kafka CLI image of the create-topic init container and the topic-reconcile sidecar |
+| ip_agg_streams.partitions | int | `6` | Partitions of the input topic. replicas * streamThreads <= partitions. Raised on an existing topic with fewer (e.g. one the collector auto-created); Kafka cannot lower them. |
+| ip_agg_streams.pushInterval | string | `"60s"` |  |
+| ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
+| ip_agg_streams.replicas | int | `2` |  |
+| ip_agg_streams.resources.limits.memory | string | `"1536Mi"` |  |
+| ip_agg_streams.resources.requests.cpu | string | `"500m"` |  |
+| ip_agg_streams.resources.requests.memory | string | `"1536Mi"` |  |
+| ip_agg_streams.streamThreads | int | `3` |  |
+| ip_agg_streams.topIps | int | `10` | IPs pushed per pod (ORDER BY count DESC LIMIT topIps) |
+| ip_agg_streams.topicReconcileSeconds | int | `60` | How often the topic-reconcile sidecar re-creates the input topic and re-applies its partitions and configs |
+| ip_agg_streams.window.bucket | string | `"1h"` |  |
+| ip_agg_streams.window.size | string | `"24h"` | Rolling window: requests of the last `size`, moving one `bucket` at a time |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
 | loki.chunkConfig.batchSize | int | `2` |  |
 | loki.chunkConfig.maxItemMemory | int | `2` |  |
@@ -98,26 +121,27 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
 | otel.collector.path | string | `"."` |  |
 | otel.collector.repoURL | string | `"https://github.com/GlueOps/otel-resources-helm.git"` |  |
-| otel.collector.targetRevision | string | `"feat/trace-exporter-retry-queue"` |  |
+| otel.collector.targetRevision | string | `"fix/spanmetrics-drop-ip-dimensions"` |  |
+| otel.collector.values | object | `{}` |  |
 | otel.config | string | `nil` |  |
 | otel.manager.autoInstrumentationImage.apacheHttpd.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"` |  |
 | otel.manager.autoInstrumentationImage.apacheHttpd.tag | string | `"1.0.4@sha256:97ccd0c314b641ed36208502fb78490a030677c4923b03a0841d60ed01727081"` |  |
 | otel.manager.autoInstrumentationImage.dotnet.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-dotnet"` |  |
-| otel.manager.autoInstrumentationImage.dotnet.tag | string | `"1.15.0@sha256:93bd2314f6407d00f462fcd4220211ecfecb31d09a8b46a979dbdb287a8eee66"` |  |
+| otel.manager.autoInstrumentationImage.dotnet.tag | string | `"1.20.0@sha256:0b03b28662fe84a8301563575ce620b64d69d1db51fdd4ca284157825d9f3652"` |  |
 | otel.manager.autoInstrumentationImage.go.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-go-instrumentation/autoinstrumentation-go"` |  |
 | otel.manager.autoInstrumentationImage.go.tag | string | `"v0.24.0@sha256:664715c04cb854ffdbb920ea1289a86b0717f39e46b18e6584caa9e1f2e4d83f"` |  |
 | otel.manager.autoInstrumentationImage.java.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java"` |  |
-| otel.manager.autoInstrumentationImage.java.tag | string | `"2.28.1@sha256:41b92978e61d13d4f32c6eb20c6ae7821a73ffdec8539bc6a73858e884b411d8"` |  |
+| otel.manager.autoInstrumentationImage.java.tag | string | `"2.34.0@sha256:9e32040d5521bc5771c1290e7757131f7f4032fb3ecdece37781a5f118d4ae64"` |  |
 | otel.manager.autoInstrumentationImage.nginx.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"` |  |
 | otel.manager.autoInstrumentationImage.nginx.tag | string | `"1.0.4@sha256:97ccd0c314b641ed36208502fb78490a030677c4923b03a0841d60ed01727081"` |  |
 | otel.manager.autoInstrumentationImage.nodejs.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs"` |  |
-| otel.manager.autoInstrumentationImage.nodejs.tag | string | `"0.76.0@sha256:ff253cd68f96e372c9925b1dc369ff6d0e1dcd94b8629ddbb47e5dc011b245ad"` |  |
+| otel.manager.autoInstrumentationImage.nodejs.tag | string | `"0.83.1-2@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932"` |  |
 | otel.manager.autoInstrumentationImage.python.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"` |  |
-| otel.manager.autoInstrumentationImage.python.tag | string | `"0.63b1@sha256:b3921dc289d7040259cca76faa6e53c6712e21c146377d1c9980ce5704e32445"` |  |
+| otel.manager.autoInstrumentationImage.python.tag | string | `"0.66b3@sha256:a7ded29acf700c2177af8f655281d6f98254762dfe3da4adb4945845b8602f21"` |  |
 | otel.manager.collectorImage.repository | string | `"otel/opentelemetry-collector-contrib"` |  |
-| otel.manager.collectorImage.tag | string | `"0.157.0@sha256:f2f01157055a9b2aab9df7118e1f1c9abf345e99b23bc7a2bc791db374a7d0f6"` |  |
+| otel.manager.collectorImage.tag | string | `"0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"` |  |
 | otel.manager.image.repository | string | `"ghcr.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
-| otel.manager.image.tag | string | `"0.152.0@sha256:3c80c1f39d15ec85a894d6ef2dfc19ce77c6050cd627b7cb071708ad67d441c0"` |  |
+| otel.manager.image.tag | string | `"v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"` |  |
 | otel.manager.opampBridgeImage.repository | string | `""` |  |
 | otel.manager.opampBridgeImage.tag | string | `""` |  |
 | otel.manager.resources.limits.cpu | string | `"100m"` |  |
@@ -141,13 +165,13 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | prometheus.volume_claim_storage_request | string | `"50"` | Volume of storage requested for each Prometheus PVC, in Gi |
 | tempo.compaction_block_retention | string | `"168h"` |  |
 | tempo.kafka.heapOpts | string | `"-Xms1g -Xmx1g"` | JVM heap; keep it under the memory limit, the rest is page cache |
-| tempo.kafka.image | string | `"docker.io/apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7"` | broker image (KRaft, broker and controller in one process) |
+| tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
 | tempo.kafka.nodeFailureTolerationSeconds | int | `30` | seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300) |
 | tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic; block-builder and live-store run one replica per partition |
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
 | tempo.kafka.producerMaxBufferedBytes | int | `268435456` | max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB) |
 | tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1536Mi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
-| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap; partitions x this must stay below sizeLimit |
+| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip ip_agg_streams.partitions x (inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' internal topics (changelog and repartition, small). Defaults: 3 x 2.25 GiB + 6 x 320 MiB = about 8.6 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
 | tempo.remote_url[0] | string | `"http://localhost:9090/api/v1/write"` |  |
