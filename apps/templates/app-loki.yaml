@@ -25,11 +25,11 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: 'https://grafana.github.io/helm-charts'
+    repoURL: 'https://grafana-community.github.io/helm-charts'
     chart: loki
-    targetRevision: 7.5.0
+    targetRevision: 22.6.1
     helm:
-      skipCrds: true   # rollout-operator / grafana-agent-operator subcharts ship crds/; CRDs come from platform-crds
+      skipCrds: true   # the rollout-operator subchart ships crds/; CRDs come from platform-crds
       parameters:
         - name: loki.auth_enabled
           value: 'true'
@@ -56,6 +56,10 @@ spec:
 
        
       values: |-
+        # Keeps the loki-write / loki-backend StatefulSets, their PVCs and the loki-write-headless Service (the OTel
+        # collector's logs endpoint) under the names they already have. Without it the chart names everything
+        # glueops-core-loki-*, which changes the StatefulSets' immutable serviceName and the sync fails.
+        fullnameOverride: loki
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
         #chunksCache:
         #  extraArgs:
@@ -133,11 +137,8 @@ spec:
           replicas: 3
         read:
           replicas: 3
-          legacyReadTarget: false
         write:
           replicas: 3
-        minio:
-          enabled: false
         singleBinary:
           replicas: 0  
         ingester:
@@ -153,8 +154,6 @@ spec:
         compactor:
           replicas: 0
         indexGateway:
-          replicas: 0
-        bloomCompactor:
           replicas: 0
         bloomGateway:
           replicas: 0  
