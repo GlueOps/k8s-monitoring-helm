@@ -25,9 +25,9 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: 'https://grafana.github.io/helm-charts'
+    repoURL: 'https://grafana-community.github.io/helm-charts'
     chart: grafana
-    targetRevision: 10.5.15
+    targetRevision: 15.5.4
     helm:
       skipCrds: true
       values: |-
@@ -48,7 +48,7 @@ spec:
                 isDefault: true
               - name: Loki
                 type: loki
-                url: http://glueops-core-loki-gateway.glueops-core-monitoring.svc.cluster.local
+                url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
                   timeout: 900
@@ -71,7 +71,10 @@ spec:
           tag: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.tag }}
         plugins:
           - yesoreyeram-infinity-datasource
-          - tempo 13.1.5
+          # Must be name@version: this chart installs through GF_PLUGINS_PREINSTALL_SYNC, where "tempo 13.1.5" is read as
+          # two plugins and Grafana exits. Keep an entry while plugin.tempo.as_external is true: Grafana 13.0.x then has no
+          # Tempo plugin of its own.
+          - tempo@13.1.5
 
         assertNoLeakedSecrets: false
         ingress:
@@ -86,7 +89,7 @@ spec:
         additionalDataSources:
         - name: Loki
           type: loki
-          url: http://glueops-core-loki-gateway.glueops-core-monitoring.svc.cluster.local
+          url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
           jsonData:
             httpHeaderName1: "X-Scope-OrgID"
             timeout: 900

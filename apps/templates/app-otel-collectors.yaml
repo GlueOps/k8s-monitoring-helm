@@ -32,3 +32,17 @@ spec:
     helm:
       values: |
         captain_domain: {{ .Values.captain_domain }}
+        {{- /* The collector's ip-agg-streams copy follows ip_agg_streams, so the two cannot disagree: on/off, brokers,
+        topic and format always come from there. Other collector.ipAggKafka keys (keepAttributes, queueMiB) and any
+        other otel-resources value can still be set through otel.collector.values. */}}
+        {{- $ip := .Values.ip_agg_streams }}
+        {{- $vals := deepCopy (.Values.otel.collector.values | default dict) }}
+        {{- $collector := get $vals "collector" | default dict }}
+        {{- $kafka := get $collector "ipAggKafka" | default dict }}
+        {{- $_ := set $kafka "enabled" $ip.enabled }}
+        {{- $_ := set $kafka "brokers" (splitList "," $ip.kafkaBootstrapServers) }}
+        {{- $_ := set $kafka "topic" $ip.inputTopic }}
+        {{- $_ := set $kafka "encoding" $ip.inputFormat }}
+        {{- $_ := set $collector "ipAggKafka" $kafka }}
+        {{- $_ := set $vals "collector" $collector }}
+        {{- toYaml $vals | nindent 8 }}

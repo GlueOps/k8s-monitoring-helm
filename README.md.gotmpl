@@ -17,9 +17,9 @@ before the platform chart. No Application in `apps/` may render a CRD:
 |---|---|---|
 | `glueops-core-kps` | kube-prometheus-stack | `helm.skipCrds: true` (the bundle pins the same chart version) |
 | `glueops-core-otel` | opentelemetry-operator | `helm.skipCrds: true` **and** `crds.create: false` — this chart renders its CRDs as templates, so `skipCrds` alone is not enough |
-| `glueops-core-loki` | loki | `helm.skipCrds: true` (its rollout-operator / grafana-agent-operator subcharts ship `crds/` and are disabled) |
+| `glueops-core-loki` | loki (grafana-community) | `helm.skipCrds: true` (its rollout-operator subchart ships `crds/` and is disabled) |
 | `glueops-core-tempo` | tempo-distributed | `helm.skipCrds: true` |
-| `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
+| `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | GlueOps/platform-helm-chart-grafana-dashboards (git) | `helm.skipCrds: true` (no CRDs upstream) |
 | `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
 | `glueops-core-alerts`, `glueops-core-otel-collector` | app, GlueOps/otel-resources-helm (git) | plain custom resources only, nothing to suppress |
