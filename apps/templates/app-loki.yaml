@@ -144,6 +144,10 @@ spec:
                 chunk_idle_period: 1m      # Close idle chunks faster
                 chunk_retain_period: 30s   # Keep chunks in memory for minimal time
                 
+          # The Alertmanager Prometheus uses. The SRV lookup finds every replica, because each has to get every alert.
+          rulerConfig:
+            alertmanager_url: http://_http-web._tcp.alertmanager-operated.glueops-core-monitoring.svc.cluster.local
+            enable_alertmanager_discovery: true
           storage:
           {{- toYaml .Values.loki.storage | nindent 12 }}
           schemaConfig:
