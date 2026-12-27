@@ -24,9 +24,9 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: 'https://github.com/GlueOps/platform-helm-chart-grafana-dashboards'
-    path: .
-    targetRevision: v0.13.2-rc112
+    repoURL: ghcr.io/glueops/grafana-dashboards-helm
+    chart: grafana-dashboards
+    targetRevision: 0.1.0
     helm:
       skipCrds: true
       parameters:
