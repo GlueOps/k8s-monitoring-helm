@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.7.1...v0.8.0) (2026-12-27)
+
+
+### Features
+
+* run Loki in distributed mode, ready for Loki 4 ([#574](https://github.com/GlueOps/k8s-monitoring-helm/issues/574)) ([50f7706](https://github.com/GlueOps/k8s-monitoring-helm/commit/50f77063c5cb74a1ff1a72ec7e55070ef04abd7c))
+
 ## [0.7.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.7.0...v0.7.1) (2026-12-27)
 
 
