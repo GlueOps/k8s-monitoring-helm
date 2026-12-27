@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.1...v0.4.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* strip the container runtime prefix from logs and drop the Ingress by Host dashboard ([#520](https://github.com/GlueOps/k8s-monitoring-helm/issues/520)) ([ee5e7ce](https://github.com/GlueOps/k8s-monitoring-helm/commit/ee5e7ce2276fd27f7276c2c23fb89295ba6f5e48))
+
 ## [0.4.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.0...v0.4.1) (2026-12-27)
 
 
