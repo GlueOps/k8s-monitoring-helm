@@ -28,6 +28,6 @@ jobs:
         with:
           packages: k8s-monitoring-helm/glueops-monitoring
           delete-tags: '0.0.0-sha-*'
-          delete-untagged: false
+          delete-untagged: true   # left behind when a commit is published twice
           older-than: 5 days
           dry-run: ${{ inputs.dry-run == true }}
