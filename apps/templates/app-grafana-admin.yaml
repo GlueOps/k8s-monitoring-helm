@@ -114,8 +114,6 @@ spec:
           dataproxy:
             timeout: 900
             dataproxy_row_limit: 1000000
-          plugin.tempo:
-            as_external: true
           users:
             viewers_can_edit: true
           server:
