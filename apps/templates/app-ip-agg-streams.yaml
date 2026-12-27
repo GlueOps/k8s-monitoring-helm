@@ -28,7 +28,8 @@ done` }}
 # the collector copies to Tempo's Kafka (otel.collector.values.collector.ipAggKafka), top list remote-written to both
 # Prometheus replicas. A StatefulSet so the pod names, and with them the `instance` label of the pushed series, survive
 # restarts. State is on an emptyDir; after a pod restart Kafka Streams restores it from its changelog topic. A restart of
-# Tempo's broker (emptyDir too) wipes the topics, changelog included, so the counts start again from zero.
+# Tempo's broker (emptyDir too) wipes the topics, changelog included, so the counts start again from zero once the
+# pods are replaced too.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -313,13 +313,17 @@ spec:
                       args:
                         - |
                           trap 'exit 0' TERM
+                          # an object that is not there yet (new cluster) is skipped
+                          restart() {
+                            found=$(kubectl get "$1" --ignore-not-found -o name) || return 1
+                            [ -z "$found" ] || kubectl rollout restart "$1"
+                          }
                           until nc -z localhost 9092; do sleep 2; done
                           for w in deployment/glueops-core-tempo-distributor deployment/glueops-core-tempo-metrics-generator \
                             statefulset/glueops-core-tempo-live-store statefulset/glueops-core-tempo-block-builder \
                             daemonset/otel-collector; do
-                            # not there yet on a new cluster; any other error exits, and the kubelet retries
-                            found=$(kubectl get "$w" --ignore-not-found -o name) || exit 1
-                            [ -z "$found" ] || kubectl rollout restart "$w" || exit 1
+                            # retry here: if this container exits, the pod is not Ready and the broker gets no traffic
+                            until restart "$w"; do sleep 5; done
                           done
                           sleep infinity & wait $!
                       env:
