@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.1.0...v0.2.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* kube-prometheus-stack 93.1.1 and opentelemetry-operator v0.165.0 need the CRDs from GlueOps/platform-crds#93 (branch `feat/otel-20260902` until it is released) applied by `captain_utils → crds` before this chart is synced. With older CRDs, the API server prunes the fields the new operator and Prometheus operator write. The Loki gateway Service is renamed from `glueops-core-loki-gateway` to `loki-gateway`; anything outside this chart that uses the old address must be updated. The gateway also no longer exposes operational endpoints such as `/ring`, `/config` and `/flush`; use a port-forward. The collector chart renames the platform `Instrumentation` to `default-unpinned`; pods annotated with the old name must be updated.
+
+### Features
+
+* add ip-agg-streams app, drop client IP span-metric dimensions, move Loki and Grafana charts to grafana-community, bump dependencies ([#432](https://github.com/GlueOps/k8s-monitoring-helm/issues/432)) ([837d31e](https://github.com/GlueOps/k8s-monitoring-helm/commit/837d31eae54def07ae8d0b63d1827508578b3843))
+* **otel:** use the operator's default auto-instrumentation images via the ghcr mirror ([#398](https://github.com/GlueOps/k8s-monitoring-helm/issues/398)) ([34e12c0](https://github.com/GlueOps/k8s-monitoring-helm/commit/34e12c00b80702adb72c179ec9079b747ccba506))
+* **tempo:** upgrade to Tempo 3.1.1 with a single-broker Kafka on emptyDir ([#402](https://github.com/GlueOps/k8s-monitoring-helm/issues/402)) ([26a947d](https://github.com/GlueOps/k8s-monitoring-helm/commit/26a947dbfe5055ed063a4eac2fcfd3353271396b))
+
+
+### Bug Fixes
+
+* point to main again ([f60a00a](https://github.com/GlueOps/k8s-monitoring-helm/commit/f60a00a19483ea1c0e3298e52c6a7f1f39e81930))
+* pointing to stable branch ([366ff32](https://github.com/GlueOps/k8s-monitoring-helm/commit/366ff32e020a8680b6ec96d623a8d41454779ef6))
+
 ## [0.1.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.0.1...v0.1.0) (2026-10-28)
 
 
