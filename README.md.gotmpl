@@ -35,8 +35,8 @@ independently of the chart's `appVersion`), so the bundle pin must track that ta
 `otel.manager.autoInstrumentationImage.*` to the new tag's `versions.txt`, keeping the `ghcr.repo.gpkg.io` mirror and
 the digests: on restart the operator rewrites every `Instrumentation` still on the old default to the new one.
 
-Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (the upstream `v1alpha1` needs the operator's
-conversion webhook, which the bundle cannot carry). Everything deployed from `GlueOps/otel-resources-helm` is
+Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (upstream stopped serving
+`v1alpha1` in v0.164.0). Everything deployed from `GlueOps/otel-resources-helm` is
 `v1beta1`.
 
 ## Thanos
