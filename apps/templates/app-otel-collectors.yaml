@@ -26,9 +26,9 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: {{ .Values.otel.collector.repoURL }}
-    targetRevision: {{ .Values.otel.collector.targetRevision }}
-    path: {{ .Values.otel.collector.path }}
+    repoURL: ghcr.io/glueops/otel-resources-helm
+    chart: otel-resources
+    targetRevision: 1.0.0
     helm:
       values: |
         captain_domain: {{ .Values.captain_domain }}

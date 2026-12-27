@@ -111,9 +111,6 @@ otel:
   config:
 
   collector:
-    repoURL: https://github.com/GlueOps/otel-resources-helm.git
-    targetRevision: v1.0.0
-    path: .
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
     # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) takes
     # enabled, brokers, topic and encoding from ip_agg_streams; setting them here has no effect.

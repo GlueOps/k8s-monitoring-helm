@@ -33,7 +33,7 @@ spec:
         - .spec.volumeClaimTemplates[]?.apiVersion
         - .spec.volumeClaimTemplates[]?.kind
   source:
-    repoURL: 'https://thanos-community.github.io/helm-charts'
+    repoURL: ghcr.io/thanos-community/helm-charts
     chart: thanos
     targetRevision: 0.48.0
     helm:

@@ -25,7 +25,7 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: 'https://grafana-community.github.io/helm-charts'
+    repoURL: ghcr.io/grafana-community/helm-charts
     chart: tempo-distributed
     targetRevision: 3.27.0
     helm:
