@@ -198,10 +198,17 @@ ip_agg_streams:
   # retention limits; the broker's 256 MiB segments would keep about 0.75 GiB past the cap.
   inputSegmentBytes: 67108864
   inputSegmentMs: 600000
-  # -- How often the topic-reconcile sidecar re-creates the input topic and re-applies its configs
-  topicReconcileSeconds: 60
+  # -- Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise
+  # it with window.size, or a restarted pod restores too few counts.
+  changelogRetentionMs: 180000000
+  # -- Changelog byte cap per partition; counts against tempo.kafka.sizeLimit
+  changelogRetentionBytesPerPartition: 536870912
+  # -- How often the topic-reconcile sidecar re-creates the input topic if it is missing and re-applies the configs of
+  # the input topic and the app's internal topics
+  topicReconcileSeconds: 300
   replicas: 2
-  # -- Threads per pod. The input topic has tempo.kafka.partitions partitions; replicas x this above that leaves threads idle.
+  # -- Threads per pod. There are 2 tasks per partition (parse, count), so replicas x this above
+  # 2 x tempo.kafka.partitions leaves threads idle.
   streamThreads: 1
   # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
   remoteWriteUrls:
@@ -250,9 +257,9 @@ tempo:
     retentionHours: 6
     # -- per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit:
     # tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x
-    # (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus the open segments of ip-agg-streams'
-    # changelog (256 MiB) and repartition (50 MiB) topics per partition.
-    # Defaults: 3 x (2.25 GiB + 320 MiB + 306 MiB) = about 8.6 GiB of 10 GiB.
+    # (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' changelog partitions x
+    # (ip_agg_streams.changelogRetentionBytesPerPartition + 50 MiB) and repartition topic partitions x 50 MiB.
+    # Defaults: 3 x (2.25 GiB + 320 MiB + 562 MiB + 50 MiB) = about 9.5 GiB of 10 GiB.
     retentionBytesPerPartition: 2147483648
     # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
     sizeLimit: 10Gi

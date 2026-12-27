@@ -87,6 +87,8 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | host_network.nginx_public.controller.host_port.ports.http | int | `45030` |  |
 | host_network.nginx_public.controller.host_port.ports.https | int | `45031` |  |
 | ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
+| ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
+| ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
 | ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5"` | ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged. |
 | ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
@@ -103,9 +105,9 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | ip_agg_streams.resources.limits.memory | string | `"1536Mi"` |  |
 | ip_agg_streams.resources.requests.cpu | string | `"500m"` |  |
 | ip_agg_streams.resources.requests.memory | string | `"1536Mi"` |  |
-| ip_agg_streams.streamThreads | int | `1` | Threads per pod. The input topic has tempo.kafka.partitions partitions; replicas x this above that leaves threads idle. |
+| ip_agg_streams.streamThreads | int | `1` | Threads per pod. There are 2 tasks per partition (parse, count), so replicas x this above 2 x tempo.kafka.partitions leaves threads idle. |
 | ip_agg_streams.topIps | int | `10` | IPs pushed per pod (ORDER BY count DESC LIMIT topIps) |
-| ip_agg_streams.topicReconcileSeconds | int | `60` | How often the topic-reconcile sidecar re-creates the input topic and re-applies its configs |
+| ip_agg_streams.topicReconcileSeconds | int | `300` | How often the topic-reconcile sidecar re-creates the input topic if it is missing and re-applies the configs of the input topic and the app's internal topics |
 | ip_agg_streams.window.bucket | string | `"1h"` |  |
 | ip_agg_streams.window.size | string | `"24h"` | Rolling window: requests of the last `size`, moving one `bucket` at a time |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
@@ -170,7 +172,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
 | tempo.kafka.producerMaxBufferedBytes | int | `268435456` | max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB) |
 | tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1536Mi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
-| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus the open segments of ip-agg-streams' changelog (256 MiB) and repartition (50 MiB) topics per partition. Defaults: 3 x (2.25 GiB + 320 MiB + 306 MiB) = about 8.6 GiB of 10 GiB. |
+| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' changelog partitions x (ip_agg_streams.changelogRetentionBytesPerPartition + 50 MiB) and repartition topic partitions x 50 MiB. Defaults: 3 x (2.25 GiB + 320 MiB + 562 MiB + 50 MiB) = about 9.5 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
 | tempo.remote_url[0] | string | `"http://localhost:9090/api/v1/write"` |  |

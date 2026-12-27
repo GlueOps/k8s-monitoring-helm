@@ -1,20 +1,27 @@
 {{- if .Values.ip_agg_streams.enabled }}
 {{- $v := .Values.ip_agg_streams }}
-{{- /* The app's internal topics can be auto-created with the broker's default partition count, and Kafka Streams refuses to
-start when they do not match the input topic. So the input topic always uses that default. */}}
-{{- $partitions := .Values.tempo.kafka.partitions | int64 }}
 {{- /* Creates the input topic if it is missing, then (re)applies its configs. `once` (the init container) fails on any
-error so the pod waits for the broker; otherwise (the sidecar) it repeats every $1 seconds. */}}
+error so the pod waits for the broker; otherwise (the sidecar) it repeats every $1 seconds, and also puts back the
+configs of the app's internal topics: Kafka Streams only sets them on topics it creates itself, and after a broker
+restart its producer can auto-create them first, with the broker's 6h retention.
+No --partitions on purpose: those auto-created topics get the broker's default count (tempo.kafka.partitions), and Kafka
+Streams refuses to start when the input topic's count differs. */}}
 {{- $ensureTopic := `K=/opt/kafka/bin
+config() {
+  $K/kafka-configs.sh --bootstrap-server "$BOOTSTRAP" --alter --entity-type topics --entity-name "$1" --add-config "$2" >/dev/null
+}
 ensure() {
-  $K/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --if-not-exists --topic "$TOPIC" --partitions "$PARTITIONS" >/dev/null &&
-  $K/kafka-configs.sh --bootstrap-server "$BOOTSTRAP" --alter --entity-type topics --entity-name "$TOPIC" --add-config "$TOPIC_CONFIG" >/dev/null
+  $K/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --if-not-exists --topic "$TOPIC" >/dev/null &&
+  config "$TOPIC" "$TOPIC_CONFIG"
 }
 if [ "$1" = once ]; then ensure; exit $?; fi
 # PID 1 ignores SIGTERM without a trap, and the shell only runs the trap once a foreground command returns
 trap 'exit 0' TERM
 while true; do
-  ensure || echo "topic $TOPIC: reconcile failed, retrying in $1s"
+  ensure &&
+  config "$APPLICATION_ID-ip-bucket-counts-changelog" "$CHANGELOG_CONFIG" &&
+  config "$APPLICATION_ID-by-ip-repartition" "$REPARTITION_CONFIG" ||
+  echo "topic reconcile failed (normal until the app has created its topics), retrying in $1s"
   sleep "$1" & wait $!
 done` }}
 # ip-agg-streams (GlueOps/ip-aggs-streams): the busiest client IPs of a rolling 24h window, counted from the SERVER spans
@@ -115,7 +122,6 @@ spec:
                       env:
                         - {name: BOOTSTRAP, value: {{ $v.kafkaBootstrapServers | quote }}}
                         - {name: TOPIC, value: {{ $v.inputTopic | quote }}}
-                        - {name: PARTITIONS, value: {{ $partitions | quote }}}
                         # retention.bytes is per partition and only counts closed segments; segment.* closes them
                         # often enough for retention to delete them (the broker's 256 MiB segments would not).
                         - name: TOPIC_CONFIG
@@ -174,14 +180,18 @@ spec:
                       env:
                         - {name: BOOTSTRAP, value: {{ $v.kafkaBootstrapServers | quote }}}
                         - {name: TOPIC, value: {{ $v.inputTopic | quote }}}
-                        - {name: PARTITIONS, value: {{ $partitions | quote }}}
                         # retention.bytes is per partition and only counts closed segments; segment.* closes them
                         # often enough for retention to delete them (the broker's 256 MiB segments would not).
                         - name: TOPIC_CONFIG
                           value: {{ printf "retention.ms=%d,retention.bytes=%d,segment.ms=%d,segment.bytes=%d,compression.type=producer" ($v.inputRetentionMs | int64) ($v.inputRetentionBytesPerPartition | int64) ($v.inputSegmentMs | int64) ($v.inputSegmentBytes | int64) | quote }}
+                        - {name: APPLICATION_ID, value: {{ $v.applicationId | quote }}}
+                        - name: CHANGELOG_CONFIG
+                          value: {{ printf "cleanup.policy=[compact,delete],retention.ms=%d,retention.bytes=%d,segment.bytes=52428800" ($v.changelogRetentionMs | int64) ($v.changelogRetentionBytesPerPartition | int64) | quote }}
+                        # Kafka Streams deletes the records it has processed
+                        - {name: REPARTITION_CONFIG, value: "cleanup.policy=delete,retention.ms=-1,segment.bytes=52428800"}
                         - {name: KAFKA_HEAP_OPTS, value: "-Xmx128m"}
                       resources:
-                        requests: {cpu: 100m, memory: 192Mi}
+                        requests: {cpu: 50m, memory: 192Mi}
                         limits: {memory: 320Mi}
                   volumes:
                     - name: state
