@@ -319,6 +319,8 @@ spec:
                             [ -z "$found" ] || kubectl rollout restart "$1"
                           }
                           until nc -z localhost 9092; do sleep 2; done
+                          # a client that reconnects to the old broker while it shuts down would be stuck again
+                          sleep 30 & wait $!
                           for w in deployment/glueops-core-tempo-distributor deployment/glueops-core-tempo-metrics-generator \
                             statefulset/glueops-core-tempo-live-store statefulset/glueops-core-tempo-block-builder \
                             daemonset/otel-collector; do
