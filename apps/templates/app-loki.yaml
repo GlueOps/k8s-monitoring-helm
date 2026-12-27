@@ -75,7 +75,7 @@ spec:
               ports:
                 - name: http
                   port: 80
-                  targetPort: http
+                  targetPort: 8080   # by number: the gateway pods of the previous chart name this port differently
                   protocol: TCP
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
         #chunksCache:
