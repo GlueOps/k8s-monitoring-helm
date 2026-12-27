@@ -27,7 +27,7 @@ spec:
   source:
     repoURL: ghcr.io/grafana-community/helm-charts
     chart: tempo-distributed
-    targetRevision: 3.27.0
+    targetRevision: 4.6.3
     helm:
       skipCrds: true
       values: |-
