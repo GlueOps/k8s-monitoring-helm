@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.0...v0.4.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **alerts:** ignore inventory-agent snapshot pods and OS-patch apply jobs ([#517](https://github.com/GlueOps/k8s-monitoring-helm/issues/517)) ([8326b4b](https://github.com/GlueOps/k8s-monitoring-helm/commit/8326b4b53a99aae88d33f3bdc6c60e8c4912b546))
+
 ## [0.4.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.3.1...v0.4.0) (2026-12-27)
 
 
