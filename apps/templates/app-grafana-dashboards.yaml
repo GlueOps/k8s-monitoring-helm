@@ -24,7 +24,7 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: ghcr.io/glueops/grafana-dashboards-helm
+    repoURL: {{ .Values.base_registries.ghcr_io }}/glueops/grafana-dashboards-helm
     chart: grafana-dashboards
     targetRevision: 0.1.1
     helm:

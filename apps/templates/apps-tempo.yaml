@@ -25,12 +25,15 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: ghcr.io/grafana-community/helm-charts
+    repoURL: {{ .Values.base_registries.ghcr_io }}/grafana-community/helm-charts
     chart: tempo-distributed
     targetRevision: 3.27.0
     helm:
       skipCrds: true
       values: |-
+        global:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
         defaults:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         memcached:

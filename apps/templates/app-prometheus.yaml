@@ -30,7 +30,7 @@ spec:
       jsonPointers:
         - /spec/hostNetwork
   source:
-    repoURL: ghcr.io/prometheus-community/charts
+    repoURL: {{ .Values.base_registries.ghcr_io }}/prometheus-community/charts
     chart: kube-prometheus-stack
     targetRevision: 93.1.1
     helm:
@@ -59,6 +59,8 @@ spec:
           enabled: {{ .Values.prometheus.node_exporter }}    
         alertmanager:
           alertmanagerSpec:
+            image:
+              registry: {{ .Values.base_registries.quay_io }}
             {{- toYaml .Values.glueops_node_and_tolerations | nindent 12 }}
             logLevel: {{ .Values.prometheus.alertmanager_log_level }}
             replicas: 2
@@ -77,20 +79,36 @@ spec:
         defaultRules:
           disabled:
             KubePodNotReady: true
+        prometheus-node-exporter:
+          image:
+            registry: {{ .Values.base_registries.quay_io }}
         kube-state-metrics:
+          image:
+            registry: {{ .Values.base_registries.registry_k8s_io }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
           metricLabelsAllowlist: 
             - pods=[*]  
         prometheusOperator:
+          image:
+            registry: {{ .Values.base_registries.quay_io }}
+          prometheusConfigReloader:
+            image:
+              registry: {{ .Values.base_registries.quay_io }}
+          thanosImage:
+            registry: {{ .Values.base_registries.quay_io }}
           hostNetwork: {{ .Values.host_network.enabled }}
           tls:
             internalPort: {{ .Values.host_network.kube_pometheus_stack.prometheusOperator.tls.internal_port }}
           admissionWebhooks:
             deployment:
+              image:
+                registry: {{ .Values.base_registries.quay_io }}
               tls:
                 internalPort: {{ .Values.host_network.kube_pometheus_stack.prometheusOperator.admissionWebhooks.deployment.tls.internal_port }}
               hostNetwork: {{ .Values.host_network.enabled }}
             patch:
+              image:
+                registry: {{ .Values.base_registries.ghcr_io }}
               {{- toYaml .Values.glueops_node_and_tolerations | nindent 14 }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         {{- if and .Values.kubeadm .Values.kubeadm.enabled }}
@@ -107,6 +125,8 @@ spec:
           thanosServiceMonitor:
             enabled: true
           prometheusSpec:
+            image:
+              registry: {{ .Values.base_registries.quay_io }}
             {{- toYaml .Values.glueops_node_and_tolerations | nindent 12 }}
             replicas: 2
             replicaExternalLabelName: "__replica__"
@@ -134,7 +154,7 @@ spec:
             retention: {{ .Values.prometheus.retention }}
             retentionSize: {{ .Values.prometheus.retentionSize }}
             thanos:
-              baseImage: quay.io/thanos/thanos
+              baseImage: {{ .Values.base_registries.quay_io }}/thanos/thanos
               version: v0.42.4
               objectStorageConfig:
                 secret: 
