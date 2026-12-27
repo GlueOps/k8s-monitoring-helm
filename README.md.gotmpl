@@ -54,6 +54,9 @@ Argo CD Applications, so a manual install needs Argo CD's namespace, the `glueop
 helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version {{ template "chart.version" . }}
 ```
 
+Every push to a branch also publishes a test chart, version `0.0.0-sha-<full commit>`, at the same address. It is deleted
+after 5 days, so use it only to test.
+
 {{ template "chart.valuesSection" . }}
 
 Managed by github-org-manager
