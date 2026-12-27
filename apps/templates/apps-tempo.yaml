@@ -31,6 +31,10 @@ spec:
     helm:
       skipCrds: true
       values: |-
+        defaults:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+        memcached:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         tempo:
           structuredConfig:
             stream_over_http_enabled: true
@@ -114,8 +118,10 @@ spec:
                   block_retention: {{ .Values.tempo.compaction_block_retention }}
         multitenancyEnabled: true
 
+        # The gateway and memcached do not take the defaults.
         gateway:
           enabled: true
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
           resources:
             {{- toYaml .Values.tempo.resources.gateway | nindent 12 }}
         metaMonitoring:
@@ -219,9 +225,14 @@ spec:
                   {{- with .Values.tempo.kafka.priorityClassName }}
                   priorityClassName: {{ . }}
                   {{- end }}
+                  nodeSelector:
+                    {{- toYaml .Values.glueops_node_and_tolerations.nodeSelector | nindent 20 }}
                   # The default 300s toleration keeps the pod bound to a dead node for ~6 min, longer than the
                   # collectors' retry budget; with a short one it is rescheduled (on a fresh emptyDir) in ~1-2 min.
                   tolerations:
+                    {{- with .Values.glueops_node_and_tolerations.tolerations }}
+                    {{- toYaml . | nindent 20 }}
+                    {{- end }}
                     - key: node.kubernetes.io/not-ready
                       operator: Exists
                       effect: NoExecute
