@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* run the monitoring stack only on the platform nodes ([#524](https://github.com/GlueOps/k8s-monitoring-helm/issues/524)) ([426cab1](https://github.com/GlueOps/k8s-monitoring-helm/commit/426cab13e166899400ee5ebe33173cc57da928a9))
+
 ## [0.5.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.2...v0.5.0) (2026-12-27)
 
 
