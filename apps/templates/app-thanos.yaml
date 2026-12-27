@@ -25,7 +25,7 @@ spec:
         maxDuration: 3m0s
       limit: 5
   # The chart's volumeClaimTemplates have no apiVersion/kind; the API server adds them, so without this both
-  # StatefulSets stay OutOfSync forever (and selfHeal would keep force-replacing the store gateway).
+  # StatefulSets stay OutOfSync forever.
   ignoreDifferences:
     - group: apps
       kind: StatefulSet
@@ -121,7 +121,3 @@ spec:
         storegateway:
           enabled: true
           replicaCount: 1
-          # Delete + recreate instead of apply: StatefulSet serviceName and volumeClaimTemplates are immutable, and the
-          # move from the bitnami chart changed both. Safe because the store gateway's disk is only an index cache.
-          annotations:
-            argocd.argoproj.io/sync-options: Force=true,Replace=true

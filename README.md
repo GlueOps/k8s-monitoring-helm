@@ -45,12 +45,6 @@ conversion webhook, which the bundle cannot carry). Everything deployed from `Gl
 chart is frozen at Thanos 0.39.2). The Thanos image tag is pinned in `app-thanos.yaml` (`global.image.tag`); bump it
 together with the Prometheus sidecar (`prometheusSpec.thanos.version` in `app-prometheus.yaml`).
 
-The store gateway StatefulSet carries `argocd.argoproj.io/sync-options: Force=true,Replace=true`: the move from the
-bitnami chart changed its immutable `serviceName` and `volumeClaimTemplates`, so Argo CD deletes and recreates it
-instead of applying. Its disk is only an index cache. The compactor moved from a Deployment to a StatefulSet of the
-same name, so during that first sync the old and new compactor can briefly overlap; check that
-`ThanosCompactMultipleRunning` / `ThanosCompactHalted` (from the chart's PrometheusRule) are not firing afterwards.
-
 ## OCI chart
 
 Each release is also published as an OCI chart. The platform chart deploys it with per-cluster values; it renders only
