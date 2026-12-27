@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.3.0...v0.3.1) (2026-12-27)
+
+
+### Documentation
+
+* remove old values from the comments in values.yaml ([#471](https://github.com/GlueOps/k8s-monitoring-helm/issues/471)) ([394a215](https://github.com/GlueOps/k8s-monitoring-helm/commit/394a21562de4f1e9aab1f1d5a253953cdb986534))
+
 ## [0.3.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
