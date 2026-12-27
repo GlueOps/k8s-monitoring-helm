@@ -40,6 +40,7 @@ spec:
       skipCrds: true
       values: |-
         global:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
           # Pinned instead of following the chart's appVersion; keep in step with the sidecar
           # (prometheusSpec.thanos.version in app-prometheus.yaml).
           image:

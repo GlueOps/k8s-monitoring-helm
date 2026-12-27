@@ -36,6 +36,7 @@ spec:
       values: |-
         crds:
           create: false
+        {{- toYaml .Values.glueops_node_and_tolerations | nindent 8 }}
         replicaCount: {{ .Values.otel.replicas }}
         manager:
            {{- toYaml .Values.otel.manager | nindent 12 }}

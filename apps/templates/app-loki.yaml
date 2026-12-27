@@ -60,6 +60,17 @@ spec:
         # collector's logs endpoint) under the names they already have. Without it the chart names everything
         # glueops-core-loki-*, which changes the StatefulSets' immutable serviceName and the sync fails.
         fullnameOverride: loki
+        defaults:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+        # The caches do not take the defaults.
+        chunksCache:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+        resultsCache:
+          {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+        # On every node, to check that each one can reach Loki.
+        lokiCanary:
+          tolerations:
+            - operator: Exists
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
         #chunksCache:
         #  extraArgs:
