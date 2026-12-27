@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.7.0...v0.7.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* send Loki's log alerts to Alertmanager ([#572](https://github.com/GlueOps/k8s-monitoring-helm/issues/572)) ([c969a6b](https://github.com/GlueOps/k8s-monitoring-helm/commit/c969a6b608b540a40bce78aef7c205e84c03e8dd))
+
 ## [0.7.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 
