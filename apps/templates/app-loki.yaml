@@ -60,6 +60,23 @@ spec:
         # collector's logs endpoint) under the names they already have. Without it the chart names everything
         # glueops-core-loki-*, which changes the StatefulSets' immutable serviceName and the sync fails.
         fullnameOverride: loki
+        # fullnameOverride also renames the gateway to loki-gateway. This keeps the address its clients use.
+        extraObjects:
+          - apiVersion: v1
+            kind: Service
+            metadata:
+              name: glueops-core-loki-gateway
+              namespace: glueops-core-monitoring
+            spec:
+              selector:
+                app.kubernetes.io/name: loki
+                app.kubernetes.io/instance: glueops-core-loki
+                app.kubernetes.io/component: gateway
+              ports:
+                - name: http
+                  port: 80
+                  targetPort: http
+                  protocol: TCP
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
         #chunksCache:
         #  extraArgs:
