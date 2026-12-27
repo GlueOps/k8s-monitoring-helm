@@ -28,7 +28,7 @@ spec:
   source:
     repoURL: ghcr.io/grafana-community/helm-charts
     chart: grafana
-    targetRevision: 15.5.4
+    targetRevision: 15.5.5
     helm:
       skipCrds: true
       values: |-
