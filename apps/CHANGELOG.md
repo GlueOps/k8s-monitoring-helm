@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* pull every chart and image through the GlueOps registry caches ([#526](https://github.com/GlueOps/k8s-monitoring-helm/issues/526)) ([c615356](https://github.com/GlueOps/k8s-monitoring-helm/commit/c6153569931183560613feea1b0cf77b2c5af3e2))
+
 ## [0.6.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
