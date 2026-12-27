@@ -56,9 +56,7 @@ spec:
 
        
       values: |-
-        # Keeps the loki-write / loki-backend StatefulSets, their PVCs and the loki-write-headless Service (the OTel
-        # collector's logs endpoint) under the names they already have. Without it the chart names everything
-        # glueops-core-loki-*, which changes the StatefulSets' immutable serviceName and the sync fails.
+        # Names everything loki-*, such as the loki-gateway Service that Grafana, the OTel collector and the log alerts use.
         fullnameOverride: loki
         defaults:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
@@ -82,6 +80,10 @@ spec:
         #    ext_recache_rate: 0
         # Per image: global.imageRegistry would also send the gateway's ghcr.io exporter to Docker Hub's cache.
         gateway:
+          # Logs come in and queries go out through it.
+          replicas: 2
+          nginxConfig:
+            clientMaxBodySize: 100M   # Loki's own limit; the chart's 4M would reject large batches from the collector
           image:
             registry: {{ .Values.base_registries.docker_io }}
           metrics:
@@ -117,9 +119,8 @@ spec:
                 ingestion_rate_mb: 24
                 ingestion_burst_size_mb: 36
                 max_streams_per_user: 100000
-                max_chunks_per_query: 100000
           limits_config:
-            # Applied by the compactor (loki-backend) once compactor.retention_enabled is true. Must be a multiple of
+            # Applied by the compactor once compactor.retention_enabled is true. Must be a multiple of
             # 24h (the index period). Per-tenant overrides go in runtimeConfig.overrides.
             retention_period: {{ .Values.loki.retention_period }}
             ingestion_rate_mb: 24      # Prevent high ingestion rates
@@ -135,6 +136,9 @@ spec:
           compactor:
             retention_enabled: true
             delete_request_store: s3   # required by Loki 3.x when retention is enabled
+            # Expired chunks are deleted 2h after they leave the index. On the local disk, a restart would lose the list and
+            # leave them in the bucket forever.
+            deletion_marker_object_store_prefix: deletion-markers/
           server:
             http_server_read_timeout: 900s
             http_server_write_timeout: 900s
@@ -150,6 +154,11 @@ spec:
             enable_alertmanager_discovery: true
           storage:
           {{- toYaml .Values.loki.storage | nindent 12 }}
+          # Both for Loki 4: it does not know boltdb_shipper, a chart default for an index type we do not use, and it
+          # changes the default storage client to one that needs different storage settings.
+          storage_config:
+            boltdb_shipper: null
+            use_thanos_objstore: false
           schemaConfig:
            configs:
             - from: 2024-04-01
@@ -167,35 +176,60 @@ spec:
           querier:
               max_concurrent: 4
         
-        deploymentMode: SimpleScalable
-        backend:
-          replicas: 3
-        read:
-          replicas: 3
-        write:
-          replicas: 3
-        singleBinary:
-          replicas: 0  
+        # Loki 4 removes SimpleScalable. No part needs a volume: everything that lasts is in object storage, and the
+        # ingesters keep three copies of the last minutes of logs and flush them when they stop.
+        deploymentMode: Distributed
         ingester:
-          replicas: 0
+          replicas: 3
+          zoneAwareReplication:
+            enabled: false
+          resources:
+            {{- toYaml .Values.loki.resources.ingester | nindent 12 }}
         querier:
-          replicas: 0
-        queryFrontend:
-          replicas: 0
-        queryScheduler:
-            replicas: 0
+          replicas: 3
+          maxUnavailable: 1
+          resources:
+            {{- toYaml .Values.loki.resources.querier | nindent 12 }}
         distributor:
-          replicas: 0
-        compactor:
-          replicas: 0
+          replicas: 2
+          maxUnavailable: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+        queryFrontend:
+          replicas: 2
+          maxUnavailable: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+        queryScheduler:
+          replicas: 2
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
         indexGateway:
-          replicas: 0
-        bloomGateway:
-          replicas: 0  
+          replicas: 2
+          maxUnavailable: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+        compactor:
+          replicas: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
         ruler:
-          extraVolumes:
-            - name: fake
-              emptyDir: {}
-          extraVolumeMounts:
-            - name: fake
-              mountPath: /tmp/loki/rules/fake       
+          enabled: true
+          replicas: 2
+          maxUnavailable: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+        # Finds the log patterns that Grafana's Logs Drilldown shows.
+        patternIngester:
+          enabled: true
+          replicas: 1
+          resources:
+            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+        singleBinary:
+          replicas: 0
+        read:
+          replicas: 0
+        write:
+          replicas: 0
+        backend:
+          replicas: 0

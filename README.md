@@ -120,6 +120,13 @@ after 5 days, so use it only to test.
 | loki.chunkConfig.writebackBuffer | int | `1000` |  |
 | loki.chunkConfig.writebackParallelism | int | `1` |  |
 | loki.chunkConfig.writebackSizeLimit | string | `"500MB"` |  |
+| loki.resources.default | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"20m","memory":"64Mi"}}` | distributor, query-frontend, query-scheduler, index-gateway, compactor, ruler and pattern-ingester |
+| loki.resources.ingester.limits.memory | string | `"2Gi"` |  |
+| loki.resources.ingester.requests.cpu | string | `"100m"` |  |
+| loki.resources.ingester.requests.memory | string | `"512Mi"` |  |
+| loki.resources.querier.limits.memory | string | `"4Gi"` |  |
+| loki.resources.querier.requests.cpu | string | `"100m"` |  |
+| loki.resources.querier.requests.memory | string | `"512Mi"` |  |
 | loki.retention_period | string | `"360h"` | how long logs are kept (limits_config.retention_period). Must be a multiple of 24h. |
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
 | otel.collector.values | object | `{}` |  |
