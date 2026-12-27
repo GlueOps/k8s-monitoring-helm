@@ -28,7 +28,7 @@ spec:
   source:
     repoURL: ghcr.io/glueops/otel-resources-helm
     chart: otel-resources
-    targetRevision: 1.0.0
+    targetRevision: 1.0.1
     helm:
       values: |
         captain_domain: {{ .Values.captain_domain }}
