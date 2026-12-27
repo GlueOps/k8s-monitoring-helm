@@ -27,7 +27,7 @@ spec:
   source:
     repoURL: 'https://grafana-community.github.io/helm-charts'
     chart: tempo-distributed
-    targetRevision: 3.21.0
+    targetRevision: 3.27.0
     helm:
       skipCrds: true
       values: |-
@@ -140,9 +140,42 @@ spec:
 
         # The chart needs an external Kafka-compatible broker. This one is a single KRaft broker (broker + controller in
         # one process) as a Deployment on an emptyDir: Kafka only buffers spans until the block-builders have written
-        # them to object storage, so it keeps no state worth a PVC. A restart or reschedule of the broker pod loses the
-        # spans not yet in a block (up to one block-builder cycle) and the topic is re-created on the next write.
+        # them to object storage, so it keeps no state worth a PVC. A reschedule of the broker pod loses the spans not yet
+        # in a block (up to one block-builder cycle) and the topics are re-created on the next write.
+        # Re-created topics have new topic IDs, and running clients (franz-go) keep the old ones: they fail with
+        # UNKNOWN_TOPIC_ID until they restart, while their probes stay green. So each new broker pod restarts them, see
+        # the restart-clients container.
         extraObjects:
+          - apiVersion: v1
+            kind: ServiceAccount
+            metadata:
+              name: glueops-core-tempo-kafka
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: Role
+            metadata:
+              name: glueops-core-tempo-kafka
+            rules:
+              - apiGroups: [apps]
+                resources: [deployments, statefulsets, daemonsets]
+                resourceNames:
+                  - glueops-core-tempo-distributor
+                  - glueops-core-tempo-metrics-generator
+                  - glueops-core-tempo-live-store
+                  - glueops-core-tempo-block-builder
+                  - otel-collector
+                verbs: [get, patch]
+          - apiVersion: rbac.authorization.k8s.io/v1
+            kind: RoleBinding
+            metadata:
+              name: glueops-core-tempo-kafka
+            roleRef:
+              apiGroup: rbac.authorization.k8s.io
+              kind: Role
+              name: glueops-core-tempo-kafka
+            subjects:
+              - kind: ServiceAccount
+                name: glueops-core-tempo-kafka
+                namespace: glueops-core-monitoring
           - apiVersion: v1
             kind: Service
             metadata:
@@ -182,6 +215,7 @@ spec:
                 spec:
                   # Service links would inject *_PORT variables; the image turns every KAFKA_* variable into a setting.
                   enableServiceLinks: false
+                  serviceAccountName: glueops-core-tempo-kafka
                   {{- with .Values.tempo.kafka.priorityClassName }}
                   priorityClassName: {{ . }}
                   {{- end }}
@@ -273,6 +307,37 @@ spec:
                       volumeMounts:
                         - name: data
                           mountPath: /var/lib/kafka/data
+                    - name: restart-clients
+                      image: {{ .Values.tempo.kafka.kubectlImage }}
+                      command: ["sh", "-c"]
+                      args:
+                        - |
+                          trap 'exit 0' TERM
+                          # an object that is not there yet (new cluster) is skipped
+                          restart() {
+                            found=$(kubectl get "$1" --ignore-not-found -o name) || return 1
+                            [ -z "$found" ] || kubectl rollout restart "$1"
+                          }
+                          until nc -z localhost 9092; do sleep 2; done
+                          # a client that reconnects to the old broker while it shuts down would be stuck again
+                          sleep 30 & wait $!
+                          for w in deployment/glueops-core-tempo-distributor deployment/glueops-core-tempo-metrics-generator \
+                            statefulset/glueops-core-tempo-live-store statefulset/glueops-core-tempo-block-builder \
+                            daemonset/otel-collector; do
+                            # retry here: if this container exits, the pod is not Ready and the broker gets no traffic
+                            until restart "$w"; do sleep 5; done
+                          done
+                          sleep infinity & wait $!
+                      env:
+                        - name: HOME
+                          value: /tmp
+                      resources:
+                        requests: {cpu: 10m, memory: 32Mi}
+                        limits: {memory: 128Mi}
+                      securityContext:
+                        allowPrivilegeEscalation: false
+                        capabilities:
+                          drop: ["ALL"]
                   volumes:
                     - name: data
                       emptyDir:

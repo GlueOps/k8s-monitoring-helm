@@ -26,9 +26,9 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: 'https://grafana.github.io/helm-charts'
+    repoURL: 'https://grafana-community.github.io/helm-charts'
     chart: grafana
-    targetRevision: 10.5.15
+    targetRevision: 15.5.4
     helm:
       skipCrds: true
       values: |-
@@ -49,7 +49,7 @@ spec:
                 isDefault: true
               - name: Loki
                 type: loki
-                url: http://glueops-core-loki-gateway.glueops-core-monitoring.svc.cluster.local
+                url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
                   timeout: 900
@@ -78,7 +78,6 @@ spec:
           tag: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.tag }}
         plugins:
           - yesoreyeram-infinity-datasource
-          - tempo 13.1.5
 
         assertNoLeakedSecrets: false
         ingress:
@@ -93,7 +92,7 @@ spec:
         additionalDataSources:
         - name: Loki
           type: loki
-          url: http://glueops-core-loki-gateway.glueops-core-monitoring.svc.cluster.local
+          url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
           jsonData:
             httpHeaderName1: "X-Scope-OrgID"
             timeout: 900
@@ -121,8 +120,6 @@ spec:
           dataproxy:
             timeout: 900
             dataproxy_row_limit: 1000000
-          plugin.tempo:
-            as_external: true
           users:
             viewers_can_edit: true
           server:

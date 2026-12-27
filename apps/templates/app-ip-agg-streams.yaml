@@ -1,0 +1,219 @@
+{{- if .Values.ip_agg_streams.enabled }}
+{{- $v := .Values.ip_agg_streams }}
+{{- /* Creates the input topic if it is missing, then (re)applies its configs. `once` (the init container) fails on any
+error so the pod waits for the broker; otherwise (the sidecar) it repeats every $1 seconds, and also puts back the
+configs of the app's internal topics: Kafka Streams only sets them on topics it creates itself, and after a broker
+restart its producer can auto-create them first, with the broker's 6h retention.
+No --partitions on purpose: those auto-created topics get the broker's default count (tempo.kafka.partitions), and Kafka
+Streams refuses to start when the input topic's count differs. */}}
+{{- $ensureTopic := `K=/opt/kafka/bin
+config() {
+  $K/kafka-configs.sh --bootstrap-server "$BOOTSTRAP" --alter --entity-type topics --entity-name "$1" --add-config "$2" >/dev/null
+}
+ensure() {
+  $K/kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --create --if-not-exists --topic "$TOPIC" >/dev/null &&
+  config "$TOPIC" "$TOPIC_CONFIG"
+}
+if [ "$1" = once ]; then ensure; exit $?; fi
+# PID 1 ignores SIGTERM without a trap, and the shell only runs the trap once a foreground command returns
+trap 'exit 0' TERM
+while true; do
+  ensure &&
+  config "$APPLICATION_ID-ip-bucket-counts-changelog" "$CHANGELOG_CONFIG" &&
+  config "$APPLICATION_ID-by-ip-repartition" "$REPARTITION_CONFIG" ||
+  echo "topic reconcile failed (normal until the app has created its topics), retrying in $1s"
+  sleep "$1" & wait $!
+done` }}
+# ip-agg-streams (GlueOps/ip-aggs-streams): the busiest client IPs of a rolling 24h window, counted from the SERVER spans
+# the collector copies to Tempo's Kafka (otel.collector.values.collector.ipAggKafka), top list remote-written to both
+# Prometheus replicas. A StatefulSet so the pod names, and with them the `instance` label of the pushed series, survive
+# restarts. State is on an emptyDir; after a pod restart Kafka Streams restores it from its changelog topic. A restart of
+# Tempo's broker (emptyDir too) wipes the topics, changelog included, so the counts start again from zero once the
+# pods are replaced too.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: glueops-core-ip-agg-streams
+  annotations:
+    # last, so that a problem here cannot hold back the collector (8) or the alerts (10). A topic the collector
+    # auto-creates first has the broker's limits (6h, 2 GiB a partition) until the init container sets ours.
+    argocd.argoproj.io/sync-wave: "11"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  destination:
+    name: "in-cluster"
+    namespace: glueops-core-monitoring
+  project: glueops-core
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m0s
+      limit: 5
+  source:
+    repoURL: https://helm.gpkg.io/project-template
+    chart: app
+    targetRevision: 0.19.0
+    helm:
+      values: |
+        appName: 'glueops-core-ip-agg-streams'
+        customResources:
+          - |-
+            apiVersion: v1
+            kind: Service
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              clusterIP: None
+              selector:
+                app: ip-agg-streams
+              ports:
+                - name: http
+                  port: 8080
+                  targetPort: http
+          - |-
+            apiVersion: apps/v1
+            kind: StatefulSet
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              serviceName: ip-agg-streams
+              replicas: {{ $v.replicas }}
+              podManagementPolicy: Parallel
+              selector:
+                matchLabels:
+                  app: ip-agg-streams
+              template:
+                metadata:
+                  labels:
+                    app: ip-agg-streams
+                spec:
+                  terminationGracePeriodSeconds: 60
+                  securityContext:
+                    runAsNonRoot: true
+                    fsGroup: 10001
+                  {{- toYaml .Values.glueops_node_and_tolerations | nindent 18 }}
+                  initContainers:
+                    - name: create-topic
+                      image: {{ $v.kafkaImage | quote }}
+                      # apache/kafka runs as USER appuser (uid 1000), a name the kubelet cannot check against
+                      # the pod's runAsNonRoot, so pin the uid as the Tempo broker does.
+                      securityContext:
+                        runAsUser: 1000
+                        runAsGroup: 1000
+                        allowPrivilegeEscalation: false
+                      command: ["sh", "-c"]
+                      args:
+                        - |
+                          {{- $ensureTopic | nindent 26 }}
+                        - create-topic
+                        - once
+                      env:
+                        - {name: BOOTSTRAP, value: {{ $v.kafkaBootstrapServers | quote }}}
+                        - {name: TOPIC, value: {{ $v.inputTopic | quote }}}
+                        # retention.bytes is per partition and only counts closed segments; segment.* closes them
+                        # often enough for retention to delete them (the broker's 256 MiB segments would not).
+                        - name: TOPIC_CONFIG
+                          value: {{ printf "retention.ms=%d,retention.bytes=%d,segment.ms=%d,segment.bytes=%d,compression.type=producer" ($v.inputRetentionMs | int64) ($v.inputRetentionBytesPerPartition | int64) ($v.inputSegmentMs | int64) ($v.inputSegmentBytes | int64) | quote }}
+                        - {name: KAFKA_HEAP_OPTS, value: "-Xmx128m"}
+                      resources:
+                        requests: {cpu: 50m, memory: 192Mi}
+                        limits: {memory: 320Mi}
+                  containers:
+                    - name: app
+                      image: {{ $v.image | quote }}
+                      ports:
+                        - {name: http, containerPort: 8080}
+                      env:
+                        - name: POD_NAME
+                          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+                        - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $v.kafkaBootstrapServers | quote }}}
+                        - {name: KAFKA_APPLICATION_ID, value: {{ $v.applicationId | quote }}}
+                        - {name: KAFKA_STREAM_THREADS, value: {{ $v.streamThreads | quote }}}
+                        - {name: INPUT_TOPIC, value: {{ $v.inputTopic | quote }}}
+                        - {name: INPUT_FORMAT, value: {{ $v.inputFormat | quote }}}
+                        - {name: REMOTE_WRITE_URLS, value: {{ join "," $v.remoteWriteUrls | quote }}}
+                        - {name: TOP_IPS, value: {{ $v.topIps | quote }}}
+                        - {name: WINDOW_SIZE, value: {{ $v.window.size | quote }}}
+                        - {name: WINDOW_BUCKET, value: {{ $v.window.bucket | quote }}}
+                        - {name: PUSH_INTERVAL, value: {{ $v.pushInterval | quote }}}
+                        - {name: ROCKSDB_CACHE_MB, value: "128"}
+                        - {name: ROCKSDB_WRITE_BUFFER_MB, value: "64"}
+                      readinessProbe:
+                        httpGet: {path: /actuator/health/readiness, port: http}
+                        periodSeconds: 10
+                      livenessProbe:
+                        httpGet: {path: /actuator/health/liveness, port: http}
+                        initialDelaySeconds: 60
+                        periodSeconds: 20
+                      resources:
+                        {{- toYaml $v.resources | nindent 24 }}
+                      volumeMounts:
+                        - {name: state, mountPath: /state}
+                    # The init container only runs when the pod is created, and --if-not-exists leaves an existing
+                    # topic as it is. A broker restart loses the topic; the collector then auto-creates it with the
+                    # broker's limits, or the app stops with MissingSourceTopicException. This puts the topic and
+                    # its configs back every topicReconcileSeconds. Idempotent, so one per replica is harmless.
+                    - name: topic-reconcile
+                      image: {{ $v.kafkaImage | quote }}
+                      securityContext:
+                        runAsUser: 1000
+                        runAsGroup: 1000
+                        allowPrivilegeEscalation: false
+                      command: ["sh", "-c"]
+                      args:
+                        - |
+                          {{- $ensureTopic | nindent 26 }}
+                        - topic-reconcile
+                        - {{ $v.topicReconcileSeconds | int64 | quote }}
+                      env:
+                        - {name: BOOTSTRAP, value: {{ $v.kafkaBootstrapServers | quote }}}
+                        - {name: TOPIC, value: {{ $v.inputTopic | quote }}}
+                        # retention.bytes is per partition and only counts closed segments; segment.* closes them
+                        # often enough for retention to delete them (the broker's 256 MiB segments would not).
+                        - name: TOPIC_CONFIG
+                          value: {{ printf "retention.ms=%d,retention.bytes=%d,segment.ms=%d,segment.bytes=%d,compression.type=producer" ($v.inputRetentionMs | int64) ($v.inputRetentionBytesPerPartition | int64) ($v.inputSegmentMs | int64) ($v.inputSegmentBytes | int64) | quote }}
+                        - {name: APPLICATION_ID, value: {{ $v.applicationId | quote }}}
+                        - name: CHANGELOG_CONFIG
+                          value: {{ printf "cleanup.policy=[compact,delete],retention.ms=%d,retention.bytes=%d,segment.bytes=52428800" ($v.changelogRetentionMs | int64) ($v.changelogRetentionBytesPerPartition | int64) | quote }}
+                        # Kafka Streams deletes the records it has processed
+                        - {name: REPARTITION_CONFIG, value: "cleanup.policy=delete,retention.ms=-1,segment.bytes=52428800"}
+                        - {name: KAFKA_HEAP_OPTS, value: "-Xmx128m"}
+                      resources:
+                        requests: {cpu: 50m, memory: 192Mi}
+                        limits: {memory: 320Mi}
+                  volumes:
+                    - name: state
+                      emptyDir:
+                        sizeLimit: 5Gi
+          - |-
+            # health metrics (input spans by outcome, Kafka Streams lag, push results); the IP top list itself is
+            # remote-written, not scraped
+            apiVersion: monitoring.coreos.com/v1
+            kind: ServiceMonitor
+            metadata:
+              name: ip-agg-streams
+              labels:
+                app: ip-agg-streams
+            spec:
+              selector:
+                matchLabels:
+                  app: ip-agg-streams
+              sampleLimit: 5000
+              endpoints:
+                - port: http
+                  path: /actuator/prometheus
+                  interval: 30s
+{{- end }}

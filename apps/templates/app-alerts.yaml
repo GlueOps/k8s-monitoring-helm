@@ -27,7 +27,7 @@ spec:
   source:
     repoURL: https://helm.gpkg.io/project-template
     chart: app
-    targetRevision: 0.14.1
+    targetRevision: 0.19.0
     helm:
       values: |
         appName: 'glueops-core-alerts'
@@ -144,7 +144,7 @@ spec:
                   expr: sum by (job) (rate(span_metrics_calls_total{otel_metric_overflow="true"}[5m])) > 0
                   for: 15m
                   annotations:
-                    description: Span metrics for a service are over the collector's cardinality limit; new route/status/IP combinations lose their labels.
+                    description: Span metrics for a service are over the collector's cardinality limit; new route/status combinations lose their labels.
                   labels:
                     alertname: glueops-core-alerts
                     namespace: glueops-core-alerts

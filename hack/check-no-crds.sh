@@ -102,8 +102,7 @@ fetch_git() {
     if ! git clone --quiet --depth 1 --branch "$rev" "$repo" "$dir" 2>/dev/null; then
       # not a tag/branch: full clone and check out the commit
       rm -rf "$dir"
-      git clone --quiet "$repo" "$dir"
-      git -C "$dir" checkout --quiet "$rev"
+      git clone --quiet "$repo" "$dir" && git -C "$dir" checkout --quiet "$rev" || return 1
     fi
   fi
   printf '%s\n' "$dir/${path#./}"
