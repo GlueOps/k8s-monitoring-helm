@@ -33,7 +33,7 @@ spec:
         - .spec.volumeClaimTemplates[]?.apiVersion
         - .spec.volumeClaimTemplates[]?.kind
   source:
-    repoURL: ghcr.io/thanos-community/helm-charts
+    repoURL: {{ .Values.base_registries.ghcr_io }}/thanos-community/helm-charts
     chart: thanos
     targetRevision: 0.48.0
     helm:
@@ -44,7 +44,7 @@ spec:
           # Pinned instead of following the chart's appVersion; keep in step with the sidecar
           # (prometheusSpec.thanos.version in app-prometheus.yaml).
           image:
-            registry: quay.io
+            registry: {{ .Values.base_registries.quay_io }}
             repository: thanos/thanos
             tag: v0.42.4
           objstore:

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "Renovate strips the template from {{ .Values.base_registries.ghcr_io }}/..., so the argocd manager looks up an empty registry. The custom manager below tracks these charts instead.",
+      "matchManagers": ["argocd"],
+      "matchFileNames": ["apps/templates/**"],
+      "enabled": false
+    },
+    {
+      "description": "A chart's targetRevision has no place for a digest; pinning one would break the update branch.",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["apps/templates/**"],
+      "pinDigests": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Charts whose repoURL is {{ .Values.base_registries.ghcr_io }}/..., looked up through the same cache.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps/templates/.+\\.yaml$/"],
+      "matchStrings": [
+        "repoURL: \\{\\{ \\.Values\\.base_registries\\.ghcr_io \\}\\}/(?<repo>\\S+)\\s+chart: (?<chart>\\S+)\\s+targetRevision: (?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "ghcr.repo.gpkg.io/{{{repo}}}/{{{chart}}}",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
+    }
+  ]
+}

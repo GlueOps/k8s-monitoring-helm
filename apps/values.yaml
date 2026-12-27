@@ -13,6 +13,14 @@ prometheus:
   retentionSize: "10GB"
   retention: 1d
 
+# Pull-through caches for the images the charts choose. Same keys and defaults as the platform chart.
+base_registries:
+  docker_io: "dockerhub.repo.gpkg.io"
+  ghcr_io: "ghcr.repo.gpkg.io"
+  quay_io: "quay.repo.gpkg.io"
+  public_ecr_aws: "ecr.repo.gpkg.io"
+  registry_k8s_io: "k8s.repo.gpkg.io"
+
 glueops_node_and_tolerations:
   nodeSelector:
     glueops.dev/role: "glueops-platform"
@@ -117,10 +125,10 @@ otel:
 
   manager:
     image:
-      repository: ghcr.io/open-telemetry/opentelemetry-operator/opentelemetry-operator
+      repository: ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/opentelemetry-operator
       tag: "v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"
     collectorImage:
-      repository: "otel/opentelemetry-collector-contrib"
+      repository: "dockerhub.repo.gpkg.io/otel/opentelemetry-collector-contrib"
       tag: 0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
     opampBridgeImage:
       repository: ""
@@ -169,7 +177,7 @@ ip_agg_streams:
   # collector.ipAggKafka) on or off, with the brokers, topic and format below.
   enabled: true
   # -- ip-agg-streams image
-  image: ghcr.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31
+  image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31
   # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
   kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
@@ -326,13 +334,13 @@ container_images:
   app_kube_prometheus_stack:
     grafana:
       image:
-        registry: docker.io
+        registry: dockerhub.repo.gpkg.io
         repository: grafana/grafana
         tag: 13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
   app_loki_alert_group_controller:
     loki_alert_group_controller:
       image:
-        registry: ghcr.io
+        registry: ghcr.repo.gpkg.io
         repository: glueops/metacontroller-operator-loki-rule-group
         tag: 50357243c2743adda4a4477888a1ea89cd9c0a9c@sha256:edf1ab4162db842452257540c9f5a20b4b79c9aaf78523e019f10f3a9338d038    
 

@@ -26,7 +26,7 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: ghcr.io/glueops/otel-resources-helm
+    repoURL: {{ .Values.base_registries.ghcr_io }}/glueops/otel-resources-helm
     chart: otel-resources
     targetRevision: 1.1.0
     helm:

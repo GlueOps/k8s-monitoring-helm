@@ -61,11 +61,16 @@ after 5 days, so use it only to test.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| base_registries.docker_io | string | `"dockerhub.repo.gpkg.io"` |  |
+| base_registries.ghcr_io | string | `"ghcr.repo.gpkg.io"` |  |
+| base_registries.public_ecr_aws | string | `"ecr.repo.gpkg.io"` |  |
+| base_registries.quay_io | string | `"quay.repo.gpkg.io"` |  |
+| base_registries.registry_k8s_io | string | `"k8s.repo.gpkg.io"` |  |
 | captain_domain | string | `"placeholder_captain_domain"` |  |
-| container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"docker.io"` |  |
+| container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"dockerhub.repo.gpkg.io"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.repository | string | `"grafana/grafana"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2"` |  |
-| container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.registry | string | `"ghcr.io"` |  |
+| container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.registry | string | `"ghcr.repo.gpkg.io"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.repository | string | `"glueops/metacontroller-operator-loki-rule-group"` |  |
 | container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.tag | string | `"50357243c2743adda4a4477888a1ea89cd9c0a9c@sha256:edf1ab4162db842452257540c9f5a20b4b79c9aaf78523e019f10f3a9338d038"` |  |
 | dex.grafana.client_secret | string | `"placeholder_dex_grafana_client_secret"` | Specify a unique password here. This will be used to connect grafana via OAuth to the Dex IDP. You can create one with in bash `openssl rand -base64 32` |
@@ -87,7 +92,7 @@ after 5 days, so use it only to test.
 | ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
 | ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
-| ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31"` | ip-agg-streams image |
+| ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31"` | ip-agg-streams image |
 | ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
 | ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M spans. |
 | ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
@@ -133,9 +138,9 @@ after 5 days, so use it only to test.
 | otel.manager.autoInstrumentationImage.nodejs.tag | string | `"0.83.1-2@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932"` |  |
 | otel.manager.autoInstrumentationImage.python.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"` |  |
 | otel.manager.autoInstrumentationImage.python.tag | string | `"0.66b3@sha256:a7ded29acf700c2177af8f655281d6f98254762dfe3da4adb4945845b8602f21"` |  |
-| otel.manager.collectorImage.repository | string | `"otel/opentelemetry-collector-contrib"` |  |
+| otel.manager.collectorImage.repository | string | `"dockerhub.repo.gpkg.io/otel/opentelemetry-collector-contrib"` |  |
 | otel.manager.collectorImage.tag | string | `"0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"` |  |
-| otel.manager.image.repository | string | `"ghcr.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
+| otel.manager.image.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
 | otel.manager.image.tag | string | `"v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"` |  |
 | otel.manager.opampBridgeImage.repository | string | `""` |  |
 | otel.manager.opampBridgeImage.tag | string | `""` |  |

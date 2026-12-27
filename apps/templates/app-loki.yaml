@@ -25,7 +25,7 @@ spec:
         maxDuration: 3m0s
       limit: 5
   source:
-    repoURL: ghcr.io/grafana-community/helm-charts
+    repoURL: {{ .Values.base_registries.ghcr_io }}/grafana-community/helm-charts
     chart: loki
     targetRevision: 22.6.1
     helm:
@@ -69,6 +69,8 @@ spec:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         # On every node, to check that each one can reach Loki.
         lokiCanary:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
           tolerations:
             - operator: Exists
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
@@ -78,7 +80,25 @@ spec:
         #    ext_max_sleep: 10000
         #    slab_automove_freeratio: 0.10
         #    ext_recache_rate: 0
+        # Per image: global.imageRegistry would also send the gateway's ghcr.io exporter to Docker Hub's cache.
+        gateway:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
+          metrics:
+            image:
+              registry: {{ .Values.base_registries.ghcr_io }}
+        memcached:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
+        memcachedExporter:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
+        sidecar:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
         loki:
+          image:
+            registry: {{ .Values.base_registries.docker_io }}
           auth_enabled: true
           multi_tenant_mode: true
           pattern_ingester:
