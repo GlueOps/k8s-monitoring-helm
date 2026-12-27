@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.2...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* collect logs from every node and keep them across collector restarts ([#522](https://github.com/GlueOps/k8s-monitoring-helm/issues/522)) ([b64bb01](https://github.com/GlueOps/k8s-monitoring-helm/commit/b64bb01642cce92bdf71813ba7ce282236448236))
+
 ## [0.4.2](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.4.1...v0.4.2) (2026-12-27)
 
 
