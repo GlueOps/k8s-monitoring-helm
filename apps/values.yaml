@@ -112,8 +112,7 @@ otel:
 
   collector:
     repoURL: https://github.com/GlueOps/otel-resources-helm.git
-    # TODO: back to main once GlueOps/otel-resources-helm#17 is merged
-    targetRevision: fix/spanmetrics-drop-ip-dimensions
+    targetRevision: v1.0.0
     path: .
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
     # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) takes
@@ -173,9 +172,8 @@ ip_agg_streams:
   # Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm
   # collector.ipAggKafka) on or off, with the brokers, topic and format below.
   enabled: true
-  # -- ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart
-  # (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged.
-  image: ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5
+  # -- ip-agg-streams image
+  image: ghcr.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31
   # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
   kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092

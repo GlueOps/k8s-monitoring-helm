@@ -84,7 +84,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
 | ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
-| ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5"` | ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged. |
+| ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31"` | ip-agg-streams image |
 | ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
 | ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M spans. |
 | ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
@@ -116,7 +116,7 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
 | otel.collector.path | string | `"."` |  |
 | otel.collector.repoURL | string | `"https://github.com/GlueOps/otel-resources-helm.git"` |  |
-| otel.collector.targetRevision | string | `"fix/spanmetrics-drop-ip-dimensions"` |  |
+| otel.collector.targetRevision | string | `"v1.0.0"` |  |
 | otel.collector.values | object | `{}` |  |
 | otel.config | string | `nil` |  |
 | otel.manager.autoInstrumentationImage.apacheHttpd.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"` |  |
