@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* `otel.collector.repoURL`, `otel.collector.targetRevision` and `otel.collector.path` are removed and ignored if set. The collector chart is pinned in `app-otel-collectors.yaml`.
+
+### Features
+
+* pull charts from OCI registries ([#467](https://github.com/GlueOps/k8s-monitoring-helm/issues/467)) ([d201d6e](https://github.com/GlueOps/k8s-monitoring-helm/commit/d201d6ecd3a3fdbb289decbd82d25da37b8526bc))
+
 ## [0.2.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 
