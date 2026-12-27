@@ -22,7 +22,7 @@ before the platform chart. No Application in `apps/` may render a CRD:
 | `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | GlueOps/platform-helm-chart-grafana-dashboards (git) | `helm.skipCrds: true` (no CRDs upstream) |
 | `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
-| `glueops-core-alerts`, `glueops-core-otel-collector` | app, GlueOps/otel-resources-helm (git) | plain custom resources only, nothing to suppress |
+| `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, GlueOps/otel-resources-helm (git) | plain custom resources only, nothing to suppress |
 
 `hack/check-no-crds.sh` renders every Application's source the way Argo CD would (following app-of-apps children)
 and fails if any CRD appears; CI runs it on every pull request (`.github/workflows/no-crds.yaml`).
@@ -89,24 +89,23 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
 | ip_agg_streams.image | string | `"ghcr.io/glueops/ip-aggs-streams:646a844@sha256:7db8f9d92c2f7e658870140ec65194dbe02d0249664706aa382d2fbb3cc4f1a5"` | ip-agg-streams image. 646a844 is a feature/github-actions CI build with the fix for the crash on restart (GlueOps/ip-aggs-streams#12); move to a release tag once that and the CI PR are merged. |
-| ip_agg_streams.inputFormat | string | `"otlp_proto"` | Must match the collector's kafka/ip_agg encoding |
-| ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 6 holds roughly 30M spans. |
+| ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
+| ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M spans. |
 | ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
-| ip_agg_streams.inputSegmentBytes | int | `67108864` | Input topic segment size and age. Retention deletes only closed segments, so these must be well below the retention limits; the broker's 256 MiB segments would keep about 1.5 GiB past the cap. |
+| ip_agg_streams.inputSegmentBytes | int | `67108864` | Input topic segment size and age. Retention deletes only closed segments, so these must be well below the retention limits; the broker's 256 MiB segments would keep about 0.75 GiB past the cap. |
 | ip_agg_streams.inputSegmentMs | int | `600000` |  |
 | ip_agg_streams.inputTopic | string | `"otlp-spans-ip"` |  |
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
 | ip_agg_streams.kafkaImage | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | Kafka CLI image of the create-topic init container and the topic-reconcile sidecar |
-| ip_agg_streams.partitions | int | `6` | Partitions of the input topic. replicas * streamThreads <= partitions. Raised on an existing topic with fewer (e.g. one the collector auto-created); Kafka cannot lower them. |
 | ip_agg_streams.pushInterval | string | `"60s"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
 | ip_agg_streams.replicas | int | `2` |  |
 | ip_agg_streams.resources.limits.memory | string | `"1536Mi"` |  |
 | ip_agg_streams.resources.requests.cpu | string | `"500m"` |  |
 | ip_agg_streams.resources.requests.memory | string | `"1536Mi"` |  |
-| ip_agg_streams.streamThreads | int | `3` |  |
+| ip_agg_streams.streamThreads | int | `1` | Threads per pod. The input topic has tempo.kafka.partitions partitions; replicas x this above that leaves threads idle. |
 | ip_agg_streams.topIps | int | `10` | IPs pushed per pod (ORDER BY count DESC LIMIT topIps) |
-| ip_agg_streams.topicReconcileSeconds | int | `60` | How often the topic-reconcile sidecar re-creates the input topic and re-applies its partitions and configs |
+| ip_agg_streams.topicReconcileSeconds | int | `60` | How often the topic-reconcile sidecar re-creates the input topic and re-applies its configs |
 | ip_agg_streams.window.bucket | string | `"1h"` |  |
 | ip_agg_streams.window.size | string | `"24h"` | Rolling window: requests of the last `size`, moving one `bucket` at a time |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
@@ -167,11 +166,11 @@ helm pull oci://ghcr.io/glueops/k8s-monitoring-helm/glueops-monitoring --version
 | tempo.kafka.heapOpts | string | `"-Xms1g -Xmx1g"` | JVM heap; keep it under the memory limit, the rest is page cache |
 | tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
 | tempo.kafka.nodeFailureTolerationSeconds | int | `30` | seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300) |
-| tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic; block-builder and live-store run one replica per partition |
+| tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of ip-agg-streams' topics |
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
 | tempo.kafka.producerMaxBufferedBytes | int | `268435456` | max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB) |
 | tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1536Mi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
-| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip ip_agg_streams.partitions x (inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' internal topics (changelog and repartition, small). Defaults: 3 x 2.25 GiB + 6 x 320 MiB = about 8.6 GiB of 10 GiB. |
+| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus the open segments of ip-agg-streams' changelog (256 MiB) and repartition (50 MiB) topics per partition. Defaults: 3 x (2.25 GiB + 320 MiB + 306 MiB) = about 8.6 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
 | tempo.remote_url[0] | string | `"http://localhost:9090/api/v1/write"` |  |

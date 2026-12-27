@@ -112,7 +112,7 @@ otel:
 
   collector:
     repoURL: https://github.com/GlueOps/otel-resources-helm.git
-    # TODO: back to main once GlueOps/otel-resources-helm feat/trace-exporter-retry-queue is merged
+    # TODO: back to main once GlueOps/otel-resources-helm#17 is merged
     targetRevision: fix/spanmetrics-drop-ip-dimensions
     path: .
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
@@ -186,24 +186,23 @@ ip_agg_streams:
   # -- Consumer group and prefix of the app's internal topics
   applicationId: ip-agg-streams
   inputTopic: otlp-spans-ip
-  # -- Must match the collector's kafka/ip_agg encoding
+  # -- otlp_proto or otlp_json; also sets the collector's encoding
   inputFormat: otlp_proto
-  # -- Partitions of the input topic. replicas * streamThreads <= partitions. Raised on an existing topic with fewer
-  # (e.g. one the collector auto-created); Kafka cannot lower them.
-  partitions: 6
   # -- Input topic retention. The counts live in the app, so this only has to cover consumer downtime.
   inputRetentionMs: 3600000
-  # -- Input topic byte cap per partition (closed segments only). partitions x (this + inputSegmentBytes) counts
-  # against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 6 holds roughly 30M spans.
+  # -- Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this +
+  # inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M
+  # spans.
   inputRetentionBytesPerPartition: 268435456
   # -- Input topic segment size and age. Retention deletes only closed segments, so these must be well below the
-  # retention limits; the broker's 256 MiB segments would keep about 1.5 GiB past the cap.
+  # retention limits; the broker's 256 MiB segments would keep about 0.75 GiB past the cap.
   inputSegmentBytes: 67108864
   inputSegmentMs: 600000
-  # -- How often the topic-reconcile sidecar re-creates the input topic and re-applies its partitions and configs
+  # -- How often the topic-reconcile sidecar re-creates the input topic and re-applies its configs
   topicReconcileSeconds: 60
   replicas: 2
-  streamThreads: 3
+  # -- Threads per pod. The input topic has tempo.kafka.partitions partitions; replicas x this above that leaves threads idle.
+  streamThreads: 1
   # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
   remoteWriteUrls:
     - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
@@ -244,14 +243,16 @@ tempo:
   kafka:
     # -- broker image (KRaft, broker and controller in one process)
     image: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
-    # -- partitions of the tempo-traces topic; block-builder and live-store run one replica per partition
+    # -- partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of
+    # ip-agg-streams' topics
     partitions: 3
     # -- how long the broker keeps spans; only matters while block-builders are down
     retentionHours: 6
     # -- per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit:
-    # tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip ip_agg_streams.partitions x
-    # (inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' internal topics (changelog and
-    # repartition, small). Defaults: 3 x 2.25 GiB + 6 x 320 MiB = about 8.6 GiB of 10 GiB.
+    # tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x
+    # (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus the open segments of ip-agg-streams'
+    # changelog (256 MiB) and repartition (50 MiB) topics per partition.
+    # Defaults: 3 x (2.25 GiB + 320 MiB + 306 MiB) = about 8.6 GiB of 10 GiB.
     retentionBytesPerPartition: 2147483648
     # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
     sizeLimit: 10Gi
