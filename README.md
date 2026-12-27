@@ -22,7 +22,7 @@ before the platform chart. No Application in `apps/` may render a CRD:
 | `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | GlueOps/platform-helm-chart-grafana-dashboards (git) | `helm.skipCrds: true` (no CRDs upstream) |
 | `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
-| `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, GlueOps/otel-resources-helm (git) | plain custom resources only, nothing to suppress |
+| `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, otel-resources (GlueOps/otel-resources-helm) | plain custom resources only, nothing to suppress |
 
 `hack/check-no-crds.sh` renders every Application's source the way Argo CD would (following app-of-apps children)
 and fails if any CRD appears; CI runs it on every pull request (`.github/workflows/no-crds.yaml`).
@@ -117,9 +117,6 @@ after 5 days, so use it only to test.
 | loki.chunkConfig.writebackSizeLimit | string | `"500MB"` |  |
 | loki.retention_period | string | `"360h"` | how long logs are kept (limits_config.retention_period). Must be a multiple of 24h. |
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
-| otel.collector.path | string | `"."` |  |
-| otel.collector.repoURL | string | `"https://github.com/GlueOps/otel-resources-helm.git"` |  |
-| otel.collector.targetRevision | string | `"v1.0.0"` |  |
 | otel.collector.values | object | `{}` |  |
 | otel.config | string | `nil` |  |
 | otel.manager.autoInstrumentationImage.apacheHttpd.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"` |  |
