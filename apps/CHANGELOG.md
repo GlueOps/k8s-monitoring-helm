@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.3.1...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* pull the Grafana dashboards from their new OCI chart ([#515](https://github.com/GlueOps/k8s-monitoring-helm/issues/515)) ([28f1405](https://github.com/GlueOps/k8s-monitoring-helm/commit/28f1405171ed0f110d07bf747f0628a988fe810f))
+
 ## [0.3.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.3.0...v0.3.1) (2026-12-27)
 
 
