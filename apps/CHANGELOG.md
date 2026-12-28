@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+
+### Features
+
+* hide URL parameters in traces, count only real requests, and update Top IPs ([#598](https://github.com/GlueOps/k8s-monitoring-helm/issues/598)) ([bbc6db1](https://github.com/GlueOps/k8s-monitoring-helm/commit/bbc6db12711d04b7cd512d1f8722263a7e1341a7))
+
 ## [0.12.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.11.1...v0.12.0) (2026-12-28)
 
 
