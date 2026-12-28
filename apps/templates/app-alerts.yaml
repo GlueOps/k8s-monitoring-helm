@@ -47,7 +47,7 @@ spec:
                     or
                     (kube_pod_status_ready{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$", pod!~"^(captain-redis-ha-configmap-test|captain-redis-ha-service-test|glueops-backup-and-exports-.*|glueops-core-cert-manager-health-check-job-.*|glueops-core-tls-cert-restore-.*|glueops-core-vault-health-check-job-.*|inventory-agent-snapshot-.*|.*-presync-.*|argocd-redis-secret-.*|apply-.*)$", condition="false"} == 1)
                     or
-                    (kube_pod_status_restarts_total{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$"} > 3)
+                    (increase(kube_pod_container_status_restarts_total{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$"}[1h]) > 3)
                     or
                     (kube_job_status_failed{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$", job_name!~"^apply-.*$"} > 0)
                   for: 1m
@@ -90,7 +90,8 @@ spec:
                     alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
                 - alert: glueops-node-rules-NodeNotReady
-                  expr: kube_node_status_condition{condition="Ready",status="false"} == 1
+                  # Also covers a node that stopped reporting: its status is "unknown", not "false".
+                  expr: kube_node_status_condition{condition="Ready",status="true"} == 0
                   for: 8m
                   annotations:
                     description: Worker node not ready
