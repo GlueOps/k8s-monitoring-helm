@@ -55,7 +55,7 @@ spec:
                     (kube_job_status_failed{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$", job_name!~"^apply-.*$"} > 0)
                   for: 1m
                   annotations:
-                    description: '{{ $o }} $labels.namespace {{ $c }}/{{ $o }} or $labels.pod $labels.job_name {{ $c }} is in a bad state.'
+                    description: '{{ $o }} $labels.namespace {{ $c }}/{{ $o }} or $labels.job_name $labels.pod {{ $c }} is in a bad state.'
                   labels:
                     namespace: glueops-core-alerts
           - |-
