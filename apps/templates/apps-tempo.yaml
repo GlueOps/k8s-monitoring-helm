@@ -53,10 +53,11 @@ spec:
               rate_limit_bytes: 50000000
               max_traces_per_user: 10000000
             metrics_generator:
-              # local-blocks is gone in Tempo 3: the live-store serves recent TraceQL metrics.
+              # Only the service graph: the collector makes the span metrics, the live-store serves recent TraceQL metrics.
               processors:
                 - service-graphs
-                - span-metrics
+              # No limit by default. About 23 series per pair of services.
+              max_active_series: 100000
             global:
               max_bytes_per_trace: 10000000
         metricsGenerator:
@@ -299,6 +300,12 @@ spec:
                           value: {{ .Values.tempo.kafka.retentionHours | quote }}
                         - name: KAFKA_LOG_RETENTION_BYTES
                           value: {{ .Values.tempo.kafka.retentionBytesPerPartition | int64 | quote }}
+                        # The default (5 min) lets busy topics grow well past the byte cap before old data is deleted.
+                        - name: KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS
+                          value: "30000"
+                        # Default 60000: deleted data stays on disk for that long.
+                        - name: KAFKA_LOG_SEGMENT_DELETE_DELAY_MS
+                          value: "1000"
                         - name: KAFKA_LOG_SEGMENT_BYTES
                           value: "268435456"
                         - name: KAFKA_HEAP_OPTS

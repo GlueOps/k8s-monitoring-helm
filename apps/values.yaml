@@ -118,7 +118,14 @@ loki:
         memory: 512Mi
       limits:
         memory: 2Gi
-    # -- distributor, query-frontend, query-scheduler, index-gateway, compactor, ruler and pattern-ingester
+    # -- grows by about 0.1 MB per log stream
+    pattern_ingester:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 1Gi
+    # -- distributor, query-frontend, query-scheduler, index-gateway, compactor and ruler
     default:
       requests:
         cpu: 20m
@@ -185,13 +192,15 @@ otel:
       go:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-go-instrumentation/autoinstrumentation-go"
         tag: "v0.24.0@sha256:664715c04cb854ffdbb920ea1289a86b0717f39e46b18e6584caa9e1f2e4d83f"
+    # The operator caches every ConfigMap, Deployment and ReplicaSet in the cluster. When it runs short, its pod webhook
+    # times out and pods start without instrumentation.
     resources:
       limits:
-        cpu: 100m
-        memory: 128Mi
+        cpu: 500m
+        memory: 512Mi
       requests:
         cpu: 100m
-        memory: 64Mi    
+        memory: 64Mi
 
 ip_agg_streams:
   # -- Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to

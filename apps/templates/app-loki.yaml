@@ -122,6 +122,8 @@ spec:
                 ingestion_rate_mb: 24
                 ingestion_burst_size_mb: 36
                 max_streams_per_user: 100000
+                # Loki applies the lower of the two limits; the default here is 5000.
+                max_global_streams_per_user: 100000
           limits_config:
             # Applied by the compactor once compactor.retention_enabled is true. Must be a multiple of
             # 24h (the index period). Per-tenant overrides go in runtimeConfig.overrides.
@@ -227,7 +229,7 @@ spec:
           enabled: true
           replicas: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- toYaml .Values.loki.resources.pattern_ingester | nindent 12 }}
         singleBinary:
           replicas: 0
         read:
