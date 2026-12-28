@@ -1,3 +1,6 @@
+{{- /* Alert placeholders such as $labels.pod: Helm renders these rules twice, here and in the app chart, before Prometheus does. */}}
+{{- $o := "{{`{{" }}
+{{- $c := "}}`}}" }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -52,9 +55,8 @@ spec:
                     (kube_job_status_failed{namespace=~"^(kube-system|glueops-core-.*|glueops-core|chisel-operator-system)$", job_name!~"^apply-.*$"} > 0)
                   for: 1m
                   annotations:
-                    description: A GlueOps pod is in a bad state.
+                    description: '{{ $o }} $labels.namespace {{ $c }}/{{ $o }} or $labels.pod $labels.job_name {{ $c }} is in a bad state.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
           - |-
             apiVersion: monitoring.coreos.com/v1
@@ -69,42 +71,37 @@ spec:
                   expr: (100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 95
                   for: 1m
                   annotations:
-                    description: worker node high cpu usage
+                    description: 'Node {{ $o }} $labels.instance {{ $c }} uses {{ $o }} $value | printf "%.0f" {{ $c }}% of its CPU.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
                 - alert: glueops-node-rules-NodeHighDiskUsage
                   expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 10
                   for: 1m
                   annotations:
-                    description: worker node high disk usage
+                    description: 'Node {{ $o }} $labels.instance {{ $c }} has {{ $o }} $value | printf "%.0f" {{ $c }}% free on {{ $o }} $labels.mountpoint {{ $c }}.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
                 - alert: glueops-node-rules-NodeHighPvcDiskUsage
                   expr: (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) * 100 < 10
                   for: 1m
                   annotations:
-                    description: high pvc disk usage
+                    description: 'PVC {{ $o }} $labels.namespace {{ $c }}/{{ $o }} $labels.persistentvolumeclaim {{ $c }} has {{ $o }} $value | printf "%.0f" {{ $c }}% free.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
                 - alert: glueops-node-rules-NodeNotReady
                   # Also covers a node that stopped reporting: its status is "unknown", not "false".
                   expr: kube_node_status_condition{condition="Ready",status="true"} == 0
                   for: 8m
                   annotations:
-                    description: Worker node not ready
+                    description: 'Node {{ $o }} $labels.node {{ $c }} is not ready.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
                 - alert: glueops-node-rules-NodeHighMemory
                   expr: (1 - ((node_memory_MemFree_bytes + node_memory_Cached_bytes + node_memory_Buffers_bytes) / node_memory_MemTotal_bytes)) * 100 > 90
                   for: 1m
                   annotations:
-                    description: Worker node high memory usage
+                    description: 'Node {{ $o }} $labels.instance {{ $c }} uses {{ $o }} $value | printf "%.0f" {{ $c }}% of its memory.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
           - |-
             apiVersion: monitoring.coreos.com/v1
@@ -124,9 +121,8 @@ spec:
                     ) > 0.9
                   for: 1m
                   annotations:
-                    description: A GlueOps PVC has exceeded 90% capacity.
+                    description: 'PVC {{ $o }} $labels.namespace {{ $c }}/{{ $o }} $labels.persistentvolumeclaim {{ $c }} is over 90% full.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
           - |-
             apiVersion: monitoring.coreos.com/v1
@@ -145,9 +141,8 @@ spec:
                   expr: sum by (job) (rate(span_metrics_calls_total{otel_metric_overflow="true"}[5m])) > 0
                   for: 15m
                   annotations:
-                    description: Span metrics for a service are over the collector's cardinality limit; new route/status combinations lose their labels.
+                    description: 'Span metrics of {{ $o }} $labels.job {{ $c }} are over the collector''s cardinality limit; new route/status combinations lose their labels.'
                   labels:
-                    alertname: glueops-core-alerts
                     namespace: glueops-core-alerts
           # - |-
           #   apiVersion: metacontroller.glueops.dev/v1alpha1
