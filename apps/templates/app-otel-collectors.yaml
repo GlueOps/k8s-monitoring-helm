@@ -28,7 +28,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/glueops/otel-resources-helm
     chart: otel-resources
-    targetRevision: 0.0.0-sha-813b0732bfb747a2682e5144186fc26465ac479d
+    targetRevision: 1.6.0
     helm:
       values: |
         captain_domain: {{ .Values.captain_domain }}
