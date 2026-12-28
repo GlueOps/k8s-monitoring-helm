@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.11.1...v0.12.0) (2026-12-28)
+
+
+### Features
+
+* **grafana:** connect both Grafanas to Alertmanager ([#596](https://github.com/GlueOps/k8s-monitoring-helm/issues/596)) ([b676b16](https://github.com/GlueOps/k8s-monitoring-helm/commit/b676b161229b5c9bcdc1eb593e1777b427376ff3))
+
 ## [0.11.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.11.0...v0.11.1) (2026-12-28)
 
 
