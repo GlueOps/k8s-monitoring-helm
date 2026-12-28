@@ -52,10 +52,22 @@ spec:
                 isDefault: true
               - name: Loki
                 type: loki
+                uid: P8E80F9AEF21F6940
                 url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
                   timeout: 900
+                  # Links a trace ID in a log line to the trace. "$$" is a literal "$" for Grafana's provisioning.
+                  derivedFields:
+                    - name: TraceID
+                      matcherType: label
+                      matcherRegex: "^trace_?id$"
+                      datasourceUid: de7lydl3hl9fkd
+                      url: "$${__value.raw}"
+                    - name: TraceID in line
+                      matcherRegex: '"?[tT]race_?[iI][dD]"?[:=]\s*"?([0-9a-f]{32})'
+                      datasourceUid: de7lydl3hl9fkd
+                      url: "$${__value.raw}"
                 secureJsonData:
                   httpHeaderValue1: "{{ .Values.captain_domain }}"
               - name: Tempo
@@ -70,11 +82,26 @@ spec:
                     enabled: true
                   serviceMap:
                     datasourceUid: prometheus
+                  tracesToLogsV2:
+                    datasourceUid: P8E80F9AEF21F6940
+                    spanStartTimeShift: "-1m"
+                    spanEndTimeShift: "1m"
+                    tags:
+                      - key: k8s.namespace.name
+                        value: k8s_namespace_name
+                      - key: k8s.pod.name
+                        value: k8s_pod_name
                   tracesToMetrics:
                     datasourceUid: prometheus
+                    tags:
+                      - key: service.name
+                        value: service_name
+                    queries:
+                      - name: Request rate
+                        query: 'sum(rate(span_metrics_calls_total{$$__tags,span_kind="SPAN_KIND_SERVER"}[5m]))'
                 secureJsonData:
-                  httpHeaderValue1: "{{ .Values.captain_domain }}"    
-          
+                  httpHeaderValue1: "{{ .Values.captain_domain }}"
+
         image:
           registry: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.registry }}
           repository: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.repository }}
@@ -92,32 +119,6 @@ spec:
             traefik.ingress.kubernetes.io/router.middlewares: glueops-core-oauth2-proxy-oauth2-with-redirect@kubernetescrd
           hosts: ['grafana.{{ .Values.captain_domain }}']
           path: "/"
-        additionalDataSources:
-        - name: Loki
-          type: loki
-          url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
-          jsonData:
-            httpHeaderName1: "X-Scope-OrgID"
-            timeout: 900
-          secureJsonData:
-            httpHeaderValue1: "{{ .Values.captain_domain }}"
-        - name: Tempo
-          type: tempo
-          uid: de7lydl3hl9fkd
-          url: http://glueops-core-tempo-query-frontend.glueops-core-monitoring:3200
-          jsonData:
-            httpHeaderName1: "X-Scope-OrgID"
-            streamingEnabled:
-              search: true
-            nodeGraph:
-              enabled: true
-            serviceMap:
-              datasourceUid: prometheus
-            tracesToMetrics:
-              datasourceUid: prometheus
-          secureJsonData:
-            httpHeaderValue1: "{{ .Values.captain_domain }}"
-           
         grafana.ini:
           timeout: 900
           dataproxy:

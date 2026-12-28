@@ -170,5 +170,7 @@ spec:
                   resources:
                     requests:
                       storage: {{ .Values.prometheus.volume_claim_storage_request}}Gi
-            hostNetwork: {{ .Values.host_network.enabled }}
+            # Not on the host network, where a NetworkPolicy can't protect it. Only the operator has a webhook.
+            hostNetwork: false
+            podAntiAffinity: hard
         

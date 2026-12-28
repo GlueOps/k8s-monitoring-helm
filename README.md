@@ -88,6 +88,9 @@ after 5 days, so use it only to test.
 | host_network.kube_pometheus_stack.prometheusOperator.tls.internal_port | int | `45040` |  |
 | host_network.nginx_public.controller.host_port.ports.http | int | `45030` |  |
 | host_network.nginx_public.controller.host_port.ports.https | int | `45031` |  |
+| host_network.opentelemetry_operator.healthz_port | int | `45062` |  |
+| host_network.opentelemetry_operator.metrics_port | int | `45061` |  |
+| host_network.opentelemetry_operator.webhook_port | int | `45060` |  |
 | ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
 | ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
 | ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |

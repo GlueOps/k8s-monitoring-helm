@@ -73,8 +73,9 @@ spec:
             static:
               - dnssrv+_grpc._tcp.glueops-core-kps-thanos-discovery.glueops-core-monitoring.svc.cluster.local
         bucket:
+          # Its page can delete metric history without a login.
           bucketweb:
-            enabled: true
+            enabled: false
         receive:
           enabled: false
         compactor:

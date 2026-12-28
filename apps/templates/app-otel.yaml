@@ -47,5 +47,11 @@ spec:
                   labelSelector:
                     matchLabels:
                       app.kubernetes.io/name: opentelemetry-operator
+        # On EKS with Calico the API server only reaches webhooks on the host network.
+        hostNetwork: {{ .Values.host_network.enabled }}
         manager:
-           {{- toYaml .Values.otel.manager | nindent 12 }}
+            ports:
+              webhookPort: {{ .Values.host_network.opentelemetry_operator.webhook_port }}
+              metricsPort: {{ .Values.host_network.opentelemetry_operator.metrics_port }}
+              healthzPort: {{ .Values.host_network.opentelemetry_operator.healthz_port }}
+            {{- toYaml .Values.otel.manager | nindent 12 }}
