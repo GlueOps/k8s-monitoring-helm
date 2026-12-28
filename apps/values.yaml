@@ -214,7 +214,7 @@ ip_agg_streams:
   # collector.ipAggKafka) on or off, with the brokers, topic and format below.
   enabled: true
   # -- ip-agg-streams image
-  image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31
+  image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.2@sha256:609be294a2f599ac47bfdb21320227af45b07356606468fe10fac3a850ae079d
   # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
   kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
