@@ -26,7 +26,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/glueops/grafana-dashboards-helm
     chart: grafana-dashboards
-    targetRevision: 0.1.2
+    targetRevision: 0.1.3
     helm:
       skipCrds: true
       parameters:
