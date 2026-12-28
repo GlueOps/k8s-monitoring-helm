@@ -229,7 +229,7 @@ spec:
           enabled: true
           replicas: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- toYaml .Values.loki.resources.pattern_ingester | nindent 12 }}
         singleBinary:
           replicas: 0
         read:
