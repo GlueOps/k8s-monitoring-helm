@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.4](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.3...v0.8.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* count only outside clients in Top IPs (collector 1.3.1) ([#584](https://github.com/GlueOps/k8s-monitoring-helm/issues/584)) ([c887554](https://github.com/GlueOps/k8s-monitoring-helm/commit/c88755430d6d0066a3cd494598ac180cfd3c3ae4))
+
 ## [0.8.3](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.2...v0.8.3) (2026-12-28)
 
 
