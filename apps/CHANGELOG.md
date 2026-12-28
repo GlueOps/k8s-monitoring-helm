@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.3](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.2...v0.8.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* name what alerts are about, run two OTel operator pods, update collector and dashboards ([#582](https://github.com/GlueOps/k8s-monitoring-helm/issues/582)) ([a033920](https://github.com/GlueOps/k8s-monitoring-helm/commit/a03392060a40da403e09b0d41ef8d88674c0fdd1))
+
 ## [0.8.2](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.1...v0.8.2) (2026-12-28)
 
 
