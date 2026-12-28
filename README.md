@@ -120,10 +120,11 @@ after 5 days, so use it only to test.
 | loki.chunkConfig.writebackBuffer | int | `1000` |  |
 | loki.chunkConfig.writebackParallelism | int | `1` |  |
 | loki.chunkConfig.writebackSizeLimit | string | `"500MB"` |  |
-| loki.resources.default | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"20m","memory":"64Mi"}}` | distributor, query-frontend, query-scheduler, index-gateway, compactor, ruler and pattern-ingester |
+| loki.resources.default | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"20m","memory":"64Mi"}}` | distributor, query-frontend, query-scheduler, index-gateway, compactor and ruler |
 | loki.resources.ingester.limits.memory | string | `"2Gi"` |  |
 | loki.resources.ingester.requests.cpu | string | `"100m"` |  |
 | loki.resources.ingester.requests.memory | string | `"512Mi"` |  |
+| loki.resources.pattern_ingester | object | `{"limits":{"memory":"1Gi"},"requests":{"cpu":"20m","memory":"64Mi"}}` | grows by about 0.1 MB per log stream |
 | loki.resources.querier.limits.memory | string | `"4Gi"` |  |
 | loki.resources.querier.requests.cpu | string | `"100m"` |  |
 | loki.resources.querier.requests.memory | string | `"512Mi"` |  |
@@ -151,8 +152,8 @@ after 5 days, so use it only to test.
 | otel.manager.image.tag | string | `"v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"` |  |
 | otel.manager.opampBridgeImage.repository | string | `""` |  |
 | otel.manager.opampBridgeImage.tag | string | `""` |  |
-| otel.manager.resources.limits.cpu | string | `"100m"` |  |
-| otel.manager.resources.limits.memory | string | `"128Mi"` |  |
+| otel.manager.resources.limits.cpu | string | `"500m"` |  |
+| otel.manager.resources.limits.memory | string | `"512Mi"` |  |
 | otel.manager.resources.requests.cpu | string | `"100m"` |  |
 | otel.manager.resources.requests.memory | string | `"64Mi"` |  |
 | otel.manager.targetAllocatorImage.repository | string | `""` |  |
