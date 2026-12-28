@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.11.0...v0.11.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* write fewer log files to S3, and close off secrets and tokens in Grafana and Prometheus ([#594](https://github.com/GlueOps/k8s-monitoring-helm/issues/594)) ([8d7dc92](https://github.com/GlueOps/k8s-monitoring-helm/commit/8d7dc924b9110b03cfc08f754295de881f04f368))
+
 ## [0.11.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.10.0...v0.11.0) (2026-12-28)
 
 
