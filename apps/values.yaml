@@ -107,7 +107,7 @@ loki:
   #     secretAccessKey: <secret-key>
   #     s3ForcePathStyle: false
   #     insecure: false
-  # Memory per part. Under load (2 MB/s of logs, 8 large searches at once) a querier reached 2.9 GiB, an ingester 0.8 GiB
+  # Memory per part. Under load (2 MB/s of logs, 8 large searches at once) a querier reached 2.9 GiB, an ingester 1.7 GiB
   # and every other part stayed below 0.15 GiB.
   resources:
     querier:
