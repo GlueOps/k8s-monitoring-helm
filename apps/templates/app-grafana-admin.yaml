@@ -53,6 +53,12 @@ spec:
                 uid: prometheus
                 url:  http://glueops-core-thanos-query.glueops-core-monitoring:9090/
                 isDefault: true
+              - name: Alertmanager
+                type: alertmanager
+                uid: alertmanager
+                url: http://glueops-core-kps-alertmanager.glueops-core-monitoring:9093
+                jsonData:
+                  implementation: prometheus
               - name: Loki
                 type: loki
                 uid: P8E80F9AEF21F6940
