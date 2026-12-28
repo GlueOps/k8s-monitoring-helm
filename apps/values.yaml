@@ -50,6 +50,10 @@ host_network:
         deployment:
           tls:
             internal_port: 45041
+  opentelemetry_operator:
+    webhook_port: 45060
+    metrics_port: 45061
+    healthz_port: 45062
 
 captain_domain: placeholder_captain_domain
 
