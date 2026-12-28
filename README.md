@@ -145,7 +145,7 @@ after 5 days, so use it only to test.
 | otel.manager.autoInstrumentationImage.nodejs.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs"` |  |
 | otel.manager.autoInstrumentationImage.nodejs.tag | string | `"0.83.1-2@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932"` |  |
 | otel.manager.autoInstrumentationImage.python.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"` |  |
-| otel.manager.autoInstrumentationImage.python.tag | string | `"0.66b3@sha256:a7ded29acf700c2177af8f655281d6f98254762dfe3da4adb4945845b8602f21"` |  |
+| otel.manager.autoInstrumentationImage.python.tag | string | `"0.67b1@sha256:7be56a8b03297e3a5ad2c39fc1359e157bdd94cdc776743e4059bdf3e60ca68d"` |  |
 | otel.manager.collectorImage.repository | string | `"dockerhub.repo.gpkg.io/otel/opentelemetry-collector-contrib"` |  |
 | otel.manager.collectorImage.tag | string | `"0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"` |  |
 | otel.manager.image.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
@@ -158,7 +158,7 @@ after 5 days, so use it only to test.
 | otel.manager.resources.requests.memory | string | `"64Mi"` |  |
 | otel.manager.targetAllocatorImage.repository | string | `""` |  |
 | otel.manager.targetAllocatorImage.tag | string | `""` |  |
-| otel.replicas | int | `1` |  |
+| otel.replicas | int | `2` | replicas of the OpenTelemetry operator. Without a running one, new pods start without instrumentation. |
 | prometheus.alertmanager_log_level | string | `"info"` |  |
 | prometheus.kube_api_server | bool | `true` |  |
 | prometheus.kube_controller_manager | bool | `false` |  |
@@ -183,7 +183,6 @@ after 5 days, so use it only to test.
 | tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' changelog partitions x (ip_agg_streams.changelogRetentionBytesPerPartition + 50 MiB) and repartition topic partitions x 50 MiB. Defaults: 3 x (2.25 GiB + 320 MiB + 562 MiB + 50 MiB) = about 9.5 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
-| tempo.remote_url[0] | string | `"http://localhost:9090/api/v1/write"` |  |
 | tempo.resources | object | `{"backendScheduler":{"requests":{"cpu":"50m","memory":"64Mi"}},"backendWorker":{"requests":{"cpu":"100m","memory":"256Mi"}},"blockBuilder":{"requests":{"cpu":"100m","memory":"512Mi"}},"distributor":{"requests":{"cpu":"100m","memory":"256Mi"}},"gateway":{"requests":{"cpu":"50m","memory":"64Mi"}},"liveStore":{"requests":{"cpu":"250m","memory":"1Gi"}},"metricsGenerator":{"requests":{"cpu":"100m","memory":"256Mi"}},"querier":{"requests":{"cpu":"100m","memory":"256Mi"}},"queryFrontend":{"requests":{"cpu":"50m","memory":"128Mi"}}}` | requests of the Tempo components (the chart sets none, which makes them BestEffort: first to be evicted under node pressure). No limits yet: size those from observed usage. |
 | tempo.storage | object | `{}` | filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/tempo/latest/configuration/#storage |
 | thanos.compactor.dedup_enabled | bool | `false` | merge the two HA Prometheus replicas' blocks into one copy in the bucket (~halves storage). Experimental upstream and irreversible for merged blocks: back up / version the bucket before enabling on a cluster with history. |
