@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.0...v0.8.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **loki:** stop sending requests to the pods of a dead node ([#576](https://github.com/GlueOps/k8s-monitoring-helm/issues/576)) ([0081684](https://github.com/GlueOps/k8s-monitoring-helm/commit/0081684bce4ea30deb791a166f5e63b198155741))
+
 ## [0.8.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.7.1...v0.8.0) (2026-12-27)
 
 
