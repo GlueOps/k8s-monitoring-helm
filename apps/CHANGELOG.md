@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+
+### Features
+
+* show the top 10 IPs as a table on Kubernetes Overview ([#588](https://github.com/GlueOps/k8s-monitoring-helm/issues/588)) ([641cf6c](https://github.com/GlueOps/k8s-monitoring-helm/commit/641cf6c6e26417f4be4e509f223c5c305e61f262))
+
 ## [0.9.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.4...v0.9.0) (2026-12-28)
 
 
