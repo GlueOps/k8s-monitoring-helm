@@ -53,8 +53,7 @@ spec:
               rate_limit_bytes: 50000000
               max_traces_per_user: 10000000
             metrics_generator:
-              # Only the service graph. The collector already makes the span metrics, and local-blocks is gone in Tempo 3: the
-              # live-store serves recent TraceQL metrics.
+              # Only the service graph: the collector makes the span metrics, the live-store serves recent TraceQL metrics.
               processors:
                 - service-graphs
               # No limit by default. About 23 series per pair of services.
