@@ -95,7 +95,7 @@ after 5 days, so use it only to test.
 | ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
 | ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
-| ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.0@sha256:68b0344b886464ccbee8b93146565b9c228ac14b7724184147662ff5ac116e31"` | ip-agg-streams image |
+| ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.2@sha256:609be294a2f599ac47bfdb21320227af45b07356606468fe10fac3a850ae079d"` | ip-agg-streams image |
 | ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
 | ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M spans. |
 | ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
