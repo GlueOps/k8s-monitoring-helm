@@ -38,5 +38,14 @@ spec:
           create: false
         {{- toYaml .Values.glueops_node_and_tolerations | nindent 8 }}
         replicaCount: {{ .Values.otel.replicas }}
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: opentelemetry-operator
         manager:
            {{- toYaml .Values.otel.manager | nindent 12 }}

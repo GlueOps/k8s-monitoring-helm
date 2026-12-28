@@ -143,7 +143,8 @@ loki:
     writebackSizeLimit: 500MB 
 
 otel:
-  replicas: 1
+  # -- replicas of the OpenTelemetry operator. Without a running one, new pods start without instrumentation.
+  replicas: 2
   config:
 
   collector:
@@ -270,7 +271,6 @@ tempo:
   #     access_key: <access-key>
   #     secret_key: <secret-key>
   #     insecure: false
-  remote_url: ["http://localhost:9090/api/v1/write"]
 
   compaction_block_retention: "168h"
 
