@@ -33,12 +33,16 @@ spec:
       values: |-
         adminPassword: "{{ .Values.grafana.admin_password }}"
         {{- toYaml .Values.glueops_node_and_tolerations | nindent 8 }}
+        # A Role instead of a ClusterRole; with resource: configmap below, Grafana's token can't read any Secret.
+        rbac:
+          namespaced: true
         sidecar:
           image:
             registry: {{ .Values.base_registries.quay_io }}
           dashboards:
             enabled: true
             label: grafana_cluster_administrator_dashboard
+            resource: configmap
             searchNamespace: glueops-core-monitoring
         datasources:
           datasources.yaml:
@@ -75,8 +79,6 @@ spec:
                 url: http://glueops-core-tempo-query-frontend.glueops-core-monitoring:3200
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
-                  streamingEnabled:
-                    search: true
                   nodeGraph:
                     enabled: true
                   serviceMap:
@@ -105,8 +107,6 @@ spec:
           registry: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.registry }}
           repository: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.repository }}
           tag: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.tag }}
-        plugins:
-          - yesoreyeram-infinity-datasource
 
         assertNoLeakedSecrets: false
         ingress:
