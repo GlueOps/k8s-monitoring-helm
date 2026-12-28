@@ -128,6 +128,8 @@ spec:
             # Applied by the compactor once compactor.retention_enabled is true. Must be a multiple of
             # 24h (the index period). Per-tenant overrides go in runtimeConfig.overrides.
             retention_period: {{ .Values.loki.retention_period }}
+            # Retention still applies; this only refuses delete requests, which would also work through Grafana.
+            deletion_mode: disabled
             ingestion_rate_mb: 24      # Prevent high ingestion rates
             ingestion_burst_size_mb: 36
             query_timeout: 900s
