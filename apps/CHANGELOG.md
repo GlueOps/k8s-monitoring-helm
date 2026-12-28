@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.1...v0.8.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* raise limits that are too low for large clusters and repair two alerts ([#578](https://github.com/GlueOps/k8s-monitoring-helm/issues/578)) ([5655d0d](https://github.com/GlueOps/k8s-monitoring-helm/commit/5655d0dad7153fb223c9fda24dcdbe2495c3a3c1))
+
 ## [0.8.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.8.0...v0.8.1) (2026-12-28)
 
 
