@@ -176,6 +176,7 @@ otel:
       nodejs:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs"
         tag: "0.83.1-2@sha256:05272d1e22ffcc09eb15344e89de62947256107fb3d8c59a453eff21e3ff4932"
+      # Newer than the default: with 0.66b3, apps that use a current FastAPI crash at start-up.
       python:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"
         tag: "0.67b1@sha256:7be56a8b03297e3a5ad2c39fc1359e157bdd94cdc776743e4059bdf3e60ca68d"
