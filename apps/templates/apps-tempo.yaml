@@ -299,6 +299,9 @@ spec:
                           value: {{ .Values.tempo.kafka.retentionHours | quote }}
                         - name: KAFKA_LOG_RETENTION_BYTES
                           value: {{ .Values.tempo.kafka.retentionBytesPerPartition | int64 | quote }}
+                        # The default (5 min) lets busy topics grow well past the byte cap before old data is deleted.
+                        - name: KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS
+                          value: "30000"
                         - name: KAFKA_LOG_SEGMENT_BYTES
                           value: "268435456"
                         - name: KAFKA_HEAP_OPTS
