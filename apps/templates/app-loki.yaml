@@ -60,6 +60,9 @@ spec:
         fullnameOverride: loki
         defaults:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+          # The chart's default keeps sending requests to the pods of a dead node, where they hang until the node is back.
+          service:
+            publishNotReadyAddresses: false
         # The caches do not take the defaults.
         chunksCache:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
