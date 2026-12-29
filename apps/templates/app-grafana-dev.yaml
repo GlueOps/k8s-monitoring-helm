@@ -62,7 +62,7 @@ spec:
                   implementation: prometheus
               - name: Loki
                 type: loki
-                uid: P8E80F9AEF21F6940
+                uid: loki
                 url: http://loki-gateway.glueops-core-monitoring.svc.cluster.local
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
@@ -72,17 +72,17 @@ spec:
                     - name: TraceID
                       matcherType: label
                       matcherRegex: "^trace_?id$"
-                      datasourceUid: de7lydl3hl9fkd
+                      datasourceUid: tempo
                       url: "$${__value.raw}"
                     - name: TraceID in line
                       matcherRegex: '"?[tT]race_?[iI][dD]"?[:=]\s*"?([0-9a-f]{32})'
-                      datasourceUid: de7lydl3hl9fkd
+                      datasourceUid: tempo
                       url: "$${__value.raw}"
                 secureJsonData:
                   httpHeaderValue1: "{{ .Values.captain_domain }}"
               - name: Tempo
                 type: tempo
-                uid: de7lydl3hl9fkd
+                uid: tempo
                 url: http://glueops-core-tempo-query-frontend.glueops-core-monitoring:3200
                 jsonData:
                   httpHeaderName1: "X-Scope-OrgID"
@@ -91,7 +91,7 @@ spec:
                   serviceMap:
                     datasourceUid: prometheus
                   tracesToLogsV2:
-                    datasourceUid: P8E80F9AEF21F6940
+                    datasourceUid: loki
                     spanStartTimeShift: "-1m"
                     spanEndTimeShift: "1m"
                     tags:
