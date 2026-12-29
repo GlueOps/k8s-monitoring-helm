@@ -51,7 +51,7 @@ Graphs made from traces fail with "metrics query time range exceeds the maximum 
 range is over 3 hours. This affects Traces Drilldown and TraceQL queries such as `{} | rate()` in Explore. Choose 3 hours or
 less, or use the APM Overview dashboard for longer ranges. Searching for traces is not affected.
 
-This is Tempo's default limit (`query_frontend.metrics.max_duration`).
+This is the default of the tempo-distributed chart (`queryFrontend.config.metrics.max_duration`). Tempo's own default is 24 hours.
 
 ## OCI chart
 
