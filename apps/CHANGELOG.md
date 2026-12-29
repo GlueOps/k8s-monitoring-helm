@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.13.1...v0.14.0) (2026-12-29)
+
+
+### Features
+
+* update dashboards to 0.4.0 ([#603](https://github.com/GlueOps/k8s-monitoring-helm/issues/603)) ([160f3d2](https://github.com/GlueOps/k8s-monitoring-helm/commit/160f3d22869a667c4ba97959ca25e4a98443f8bc))
+
 ## [0.13.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.13.0...v0.13.1) (2026-12-29)
 
 
