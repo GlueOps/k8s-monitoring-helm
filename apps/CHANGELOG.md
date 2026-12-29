@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.4](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.3...v0.15.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep login and S3 secrets out of ConfigMaps, send logged-out Grafana tabs to the login page ([#614](https://github.com/GlueOps/k8s-monitoring-helm/issues/614)) ([108d0c7](https://github.com/GlueOps/k8s-monitoring-helm/commit/108d0c7f0c31a5635002ecc98c74c0c9010f09f3))
+
 ## [0.15.3](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.2...v0.15.3) (2026-12-29)
 
 
