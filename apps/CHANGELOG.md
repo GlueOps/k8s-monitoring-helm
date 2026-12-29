@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.4...v0.16.0) (2026-12-29)
+
+
+### Features
+
+* give the Loki and Tempo data sources and the customer dashboards readable ids ([#616](https://github.com/GlueOps/k8s-monitoring-helm/issues/616)) ([ab0823e](https://github.com/GlueOps/k8s-monitoring-helm/commit/ab0823e058879ccbbfdbfc9532c76ab6fdc292d7))
+
 ## [0.15.4](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.3...v0.15.4) (2026-12-29)
 
 
