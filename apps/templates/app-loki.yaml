@@ -102,6 +102,7 @@ spec:
           image:
             registry: {{ .Values.base_registries.docker_io }}
         loki:
+          configStorageType: Secret   # it holds the S3 keys
           image:
             registry: {{ .Values.base_registries.docker_io }}
           auth_enabled: true

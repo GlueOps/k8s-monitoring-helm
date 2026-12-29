@@ -114,7 +114,9 @@ spec:
           repository: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.repository }}
           tag: {{ .Values.container_images.app_kube_prometheus_stack.grafana.image.tag }}
 
-        assertNoLeakedSecrets: false
+        # The Dex client secret, as an environment variable so that it stays out of the grafana.ini ConfigMap.
+        envRenderSecret:
+          GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "{{ .Values.dex.grafana.client_secret }}"
         ingress:
           enabled: true
           ingressClassName: platform-traefik
@@ -124,6 +126,34 @@ spec:
             traefik.ingress.kubernetes.io/router.middlewares: glueops-core-oauth2-proxy-oauth2-with-redirect@kubernetescrd
           hosts: ['grafana-admin.{{ .Values.captain_domain }}']
           path: "/"
+        extraObjects:
+          # Without the redirect to the login page that the ingress above makes of every 401: an open tab only goes to the
+          # login page if /api/login/ping answers 401. The priority makes it win over "/".
+          - apiVersion: networking.k8s.io/v1
+            kind: Ingress
+            metadata:
+              name: glueops-core-grafana-admin-api
+              annotations:
+                traefik.ingress.kubernetes.io/router.entrypoints: websecure
+                traefik.ingress.kubernetes.io/router.tls: "true"
+                traefik.ingress.kubernetes.io/router.priority: "1000"
+                traefik.ingress.kubernetes.io/router.middlewares: glueops-core-oauth2-proxy-oauth2-no-redirect@kubernetescrd
+            spec:
+              ingressClassName: platform-traefik
+              rules:
+                - host: grafana-admin.{{ .Values.captain_domain }}
+                  http:
+                    paths:
+                      - path: /api
+                        pathType: Prefix
+                        backend: &grafana
+                          service:
+                            name: glueops-core-grafana-admin
+                            port:
+                              number: 80
+                      - path: /apis
+                        pathType: Prefix
+                        backend: *grafana
         grafana.ini:
           timeout: 900
           dataproxy:
@@ -138,7 +168,6 @@ spec:
             allow_sign_up: true
             name: GitHub SSO
             client_id: grafana-admin
-            client_secret: "{{ .Values.dex.grafana.client_secret }}"
             scopes: "openid profile email groups"
             auth_url: https://dex.{{ .Values.captain_domain }}/auth
             token_url: https://dex.{{ .Values.captain_domain }}/token

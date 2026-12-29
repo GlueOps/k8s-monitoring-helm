@@ -31,6 +31,7 @@ spec:
     helm:
       skipCrds: true
       values: |-
+        configStorageType: Secret   # it holds the S3 keys
         global:
           image:
             registry: {{ .Values.base_registries.docker_io }}

@@ -53,6 +53,22 @@ less, or use the APM Overview dashboard for longer ranges. Searching for traces 
 
 This is the default of the tempo-distributed chart (`queryFrontend.config.metrics.max_duration`). Tempo's own default is 24 hours.
 
+## Known issue: traces are unavailable after a platform node dies
+
+When a node dies, searching for traces and opening them can fail, for example with "too many unhealthy instances in the ring"
+or a timeout, until its Tempo pods are deleted. New traces are still collected.
+
+1. Wait until the node shows `NotReady`, and make sure the machine is really off.
+2. Delete its Tempo pods. They need `--force`, because a normal delete waits for the dead node:
+
+```sh
+kubectl -n glueops-core-monitoring delete pod --force --grace-period=0 \
+  -l app.kubernetes.io/name=tempo --field-selector spec.nodeName=<dead node>
+```
+
+Keep the `-l` part: without it, this deletes every monitoring pod on that node. Searches work again within about a minute. If
+Tempo's Kafka was on the same node, allow about 5 minutes: it moves by itself, but some recent traces are lost.
+
 ## OCI chart
 
 Each release is also published as an OCI chart. The platform chart deploys it with per-cluster values; it renders only
