@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.0...v0.15.1) (2026-12-29)
+
+
+### Documentation
+
+* document that trace graphs cover at most 3 hours ([#607](https://github.com/GlueOps/k8s-monitoring-helm/issues/607)) ([f83afb8](https://github.com/GlueOps/k8s-monitoring-helm/commit/f83afb88b93b064664d1a0321c62c047dafbd256))
+
 ## [0.15.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.14.0...v0.15.0) (2026-12-29)
 
 
