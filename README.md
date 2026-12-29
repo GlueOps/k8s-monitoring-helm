@@ -45,6 +45,14 @@ Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (upstream
 chart is frozen at Thanos 0.39.2). The Thanos image tag is pinned in `app-thanos.yaml` (`global.image.tag`); bump it
 together with the Prometheus sidecar (`prometheusSpec.thanos.version` in `app-prometheus.yaml`).
 
+## Known issue: trace graphs cover at most 3 hours
+
+Graphs made from traces fail with "metrics query time range exceeds the maximum allowed duration of 3h0m0s" when the time
+range is over 3 hours. This affects Traces Drilldown and TraceQL queries such as `{} | rate()` in Explore. Choose 3 hours or
+less, or use the APM Overview dashboard for longer ranges. Searching for traces is not affected.
+
+This is the default of the tempo-distributed chart (`queryFrontend.config.metrics.max_duration`). Tempo's own default is 24 hours.
+
 ## OCI chart
 
 Each release is also published as an OCI chart. The platform chart deploys it with per-cluster values; it renders only
