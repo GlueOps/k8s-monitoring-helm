@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.3](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.2...v0.15.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* update the dashboards to 0.5.2 ([#612](https://github.com/GlueOps/k8s-monitoring-helm/issues/612)) ([c558411](https://github.com/GlueOps/k8s-monitoring-helm/commit/c558411ec697ee269f7d2257f66051f874e4ca9f))
+
 ## [0.15.2](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.1...v0.15.2) (2026-12-29)
 
 
