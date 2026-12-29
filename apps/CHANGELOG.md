@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.13.0...v0.13.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **loki:** cut the copies of a log at the same line, so only one is uploaded ([#600](https://github.com/GlueOps/k8s-monitoring-helm/issues/600)) ([f52d75c](https://github.com/GlueOps/k8s-monitoring-helm/commit/f52d75c4c537bae94a74f97398e9a4328bce3ccd))
+* update dashboards to 0.3.2 ([#601](https://github.com/GlueOps/k8s-monitoring-helm/issues/601)) ([85136f1](https://github.com/GlueOps/k8s-monitoring-helm/commit/85136f135752c1ccf962f6349df878824a237687))
+
 ## [0.13.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 
