@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.16.0...v0.17.0) (2026-12-30)
+
+
+### Features
+
+* take the app names of logs from Kubernetes ([#619](https://github.com/GlueOps/k8s-monitoring-helm/issues/619)) ([9674ad9](https://github.com/GlueOps/k8s-monitoring-helm/commit/9674ad9055a33d26d03eacccdf98fec79cb628a4))
+
 ## [0.16.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.15.4...v0.16.0) (2026-12-29)
 
 
