@@ -1,0 +1,19 @@
+name: log-names
+
+# The app names in the logs must stay the same when the collector or the otel-resources chart is upgraded.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  log-names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: hack/test-log-names/run.sh

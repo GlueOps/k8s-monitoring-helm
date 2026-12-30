@@ -22,7 +22,7 @@ before the platform chart. No Application in `apps/` may render a CRD:
 | `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | grafana-dashboards (GlueOps/grafana-dashboards-helm) | `helm.skipCrds: true` (no CRDs upstream) |
 | `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
-| `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, otel-resources (GlueOps/otel-resources-helm) | plain custom resources only, nothing to suppress |
+| `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, otel-resources (GlueOps/otel-resources-helm) | no CRDs, nothing to suppress |
 
 `hack/check-no-crds.sh` renders every Application's source the way Argo CD would (following app-of-apps children)
 and fails if any CRD appears; CI runs it on every pull request (`.github/workflows/no-crds.yaml`).
