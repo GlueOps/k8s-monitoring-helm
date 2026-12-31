@@ -34,6 +34,8 @@ the **image** actually running, `otel.manager.image.tag` in `apps/values.yaml` (
 independently of the chart's `appVersion`), so the bundle pin must track that tag. The same bump must also move
 `otel.manager.autoInstrumentationImage.*` to the new tag's `versions.txt`, keeping the `ghcr.repo.gpkg.io` mirror and
 the digests: on restart the operator rewrites every `Instrumentation` still on the old default to the new one.
+After it, do the release check in the [`AGENTS.md` of otel-resources-helm](https://github.com/GlueOps/otel-resources-helm/blob/main/AGENTS.md#release-check):
+an agent that no longer fits the operator only shows as missing data.
 
 Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (upstream stopped serving
 `v1alpha1` in v0.164.0). Everything deployed from `GlueOps/otel-resources-helm` is
