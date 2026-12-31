@@ -199,7 +199,7 @@ after 5 days, so use it only to test.
 | prometheus.retention | string | `"1d"` |  |
 | prometheus.retentionSize | string | `"10GB"` |  |
 | prometheus.service_monitor | bool | `false` |  |
-| prometheus.volume_claim_storage_request | string | `"50"` | Volume of storage requested for each Prometheus PVC, in Gi |
+| prometheus.sizeLimit | string | `"15Gi"` | emptyDir sizeLimit of each Prometheus (node ephemeral storage); the kubelet evicts the pod past it. Keep it well above retentionSize. |
 | tempo.compaction_block_retention | string | `"168h"` |  |
 | tempo.kafka.heapOpts | string | `"-Xms1g -Xmx1g"` | JVM heap; keep it under the memory limit, the rest is page cache |
 | tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
