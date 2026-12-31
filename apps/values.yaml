@@ -1,5 +1,5 @@
 prometheus:
-  # -- emptyDir sizeLimit of each Prometheus (node ephemeral storage); the kubelet evicts the pod past it. Keep it well above retentionSize.
+  # -- Disk space of each Prometheus: its emptyDir sizeLimit and ephemeral-storage request. The kubelet evicts the pod past it, so keep it well above retentionSize.
   sizeLimit: "15Gi"
   kube_controller_manager: false
   kube_scheduler: false
