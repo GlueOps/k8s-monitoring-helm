@@ -136,6 +136,7 @@ spec:
             resources:
               requests:
                 memory: 2Gi  # Minimum request
+                ephemeral-storage: {{ .Values.prometheus.sizeLimit }}
               limits:
                 memory: 4Gi 
             externalLabels:
@@ -165,14 +166,12 @@ spec:
                   
             enableFeatures:
                - remote-write-receiver
+            # Not on a PVC, so a pod can move to any node. A replaced pod starts empty: what its Thanos sidecar had not
+            # uploaded yet (up to about 3 hours) is then only in the other replica. A rollout, or draining both
+            # nodes within that time, replaces both, so those hours are lost.
             storageSpec:
-              volumeClaimTemplate:
-                spec:
-                  accessModes:
-                    - ReadWriteOnce
-                  resources:
-                    requests:
-                      storage: {{ .Values.prometheus.volume_claim_storage_request}}Gi
+              emptyDir:
+                sizeLimit: {{ .Values.prometheus.sizeLimit }}
             # Not on the host network, where a NetworkPolicy can't protect it. Only the operator has a webhook.
             hostNetwork: false
             podAntiAffinity: hard

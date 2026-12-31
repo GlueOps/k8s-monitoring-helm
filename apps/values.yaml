@@ -1,6 +1,6 @@
 prometheus:
-  # -- Volume of storage requested for each Prometheus PVC, in Gi
-  volume_claim_storage_request: "50"
+  # -- Disk space of each Prometheus: its emptyDir sizeLimit and ephemeral-storage request. The kubelet evicts the pod past it, so keep it well above retentionSize.
+  sizeLimit: "15Gi"
   kube_controller_manager: false
   kube_scheduler: false
   kube_proxy: false
