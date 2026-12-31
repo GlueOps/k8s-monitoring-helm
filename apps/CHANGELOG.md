@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.18.0...v0.19.0) (2026-12-31)
+
+
+### Features
+
+* update the dashboards to 0.8.0 and otel-resources to 1.7.1 ([#623](https://github.com/GlueOps/k8s-monitoring-helm/issues/623)) ([f66d36c](https://github.com/GlueOps/k8s-monitoring-helm/commit/f66d36cc353da7d80578a0595d5a1bf7f63219a4))
+
 ## [0.18.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.17.0...v0.18.0) (2026-12-30)
 
 
