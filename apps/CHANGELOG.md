@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.19.0...v0.20.0) (2026-12-31)
+
+
+### Features
+
+* **prometheus:** use emptyDir instead of a PVC ([#625](https://github.com/GlueOps/k8s-monitoring-helm/issues/625)) ([2a9fbeb](https://github.com/GlueOps/k8s-monitoring-helm/commit/2a9fbeb666ba189e4adba4ce8869cb93c4175569))
+
 ## [0.19.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.18.0...v0.19.0) (2026-12-31)
 
 
