@@ -117,30 +117,14 @@ after 5 days, so use it only to test.
 | host_network.opentelemetry_operator.healthz_port | int | `45062` |  |
 | host_network.opentelemetry_operator.metrics_port | int | `45061` |  |
 | host_network.opentelemetry_operator.webhook_port | int | `45060` |  |
-| ip_agg_streams.applicationId | string | `"ip-agg-streams"` | Consumer group and prefix of the app's internal topics |
-| ip_agg_streams.changelogRetentionBytesPerPartition | int | `536870912` | Changelog byte cap per partition; counts against tempo.kafka.sizeLimit |
-| ip_agg_streams.changelogRetentionMs | int | `180000000` | Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise it with window.size, or a restarted pod restores too few counts. |
-| ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers, topic and format below. |
+| ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers below. |
+| ip_agg_streams.goMemLimit | string | `"320MiB"` | Go's soft memory limit; keep it about 15% below resources.limits.memory. The app keeps at most 1M distinct IPs, which needs about 300 MiB. |
 | ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.2@sha256:609be294a2f599ac47bfdb21320227af45b07356606468fe10fac3a850ae079d"` | ip-agg-streams image |
-| ip_agg_streams.inputFormat | string | `"otlp_proto"` | otlp_proto or otlp_json; also sets the collector's encoding |
-| ip_agg_streams.inputRetentionBytesPerPartition | int | `268435456` | Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this + inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M spans. |
-| ip_agg_streams.inputRetentionMs | int | `3600000` | Input topic retention. The counts live in the app, so this only has to cover consumer downtime. |
-| ip_agg_streams.inputSegmentBytes | int | `67108864` | Input topic segment size and age. Retention deletes only closed segments, so these must be well below the retention limits; the broker's 256 MiB segments would keep about 0.75 GiB past the cap. |
-| ip_agg_streams.inputSegmentMs | int | `600000` |  |
-| ip_agg_streams.inputTopic | string | `"otlp-spans-ip"` |  |
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
-| ip_agg_streams.kafkaImage | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | Kafka CLI image of the create-topic init container and the topic-reconcile sidecar |
-| ip_agg_streams.pushInterval | string | `"60s"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
-| ip_agg_streams.replicas | int | `2` |  |
-| ip_agg_streams.resources.limits.memory | string | `"1536Mi"` |  |
-| ip_agg_streams.resources.requests.cpu | string | `"500m"` |  |
-| ip_agg_streams.resources.requests.memory | string | `"1536Mi"` |  |
-| ip_agg_streams.streamThreads | int | `1` | Threads per pod. There are 2 tasks per partition (parse, count), so replicas x this above 2 x tempo.kafka.partitions leaves threads idle. |
-| ip_agg_streams.topIps | int | `10` | IPs pushed per pod (ORDER BY count DESC LIMIT topIps) |
-| ip_agg_streams.topicReconcileSeconds | int | `300` | How often the topic-reconcile sidecar re-creates the input topic if it is missing and re-applies the configs of the input topic and the app's internal topics |
-| ip_agg_streams.window.bucket | string | `"1h"` |  |
-| ip_agg_streams.window.size | string | `"24h"` | Rolling window: requests of the last `size`, moving one `bucket` at a time |
+| ip_agg_streams.resources.limits.memory | string | `"384Mi"` |  |
+| ip_agg_streams.resources.requests.cpu | string | `"50m"` |  |
+| ip_agg_streams.resources.requests.memory | string | `"128Mi"` |  |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
 | loki.chunkConfig.batchSize | int | `2` |  |
 | loki.chunkConfig.maxItemMemory | int | `2` |  |
@@ -205,11 +189,11 @@ after 5 days, so use it only to test.
 | tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
 | tempo.kafka.kubectlImage | string | `"dockerhub.repo.gpkg.io/alpine/k8s:1.34.13@sha256:4011c68d73de6803987509ad1ab9520124a27e31484e3f0e45f95a74ecac7a45"` | image of the restart-clients container, which restarts the broker's clients whenever a new broker pod starts |
 | tempo.kafka.nodeFailureTolerationSeconds | int | `30` | seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300) |
-| tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of ip-agg-streams' topics |
+| tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of ip-agg-streams' input topic |
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
 | tempo.kafka.producerMaxBufferedBytes | int | `268435456` | max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB) |
 | tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1536Mi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
-| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' changelog partitions x (ip_agg_streams.changelogRetentionBytesPerPartition + 50 MiB) and repartition topic partitions x 50 MiB. Defaults: 3 x (2.25 GiB + 320 MiB + 562 MiB + 50 MiB) = about 9.5 GiB of 10 GiB. |
+| tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus ip-agg-streams' topics, whose limits are set in the app (kafka.go): otlp-spans-ip partitions x 320 MiB and top-ips-state 288 MiB. Defaults: 3 x (2.25 GiB + 320 MiB) + 288 MiB = about 8 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
 | tempo.resources | object | `{"backendScheduler":{"requests":{"cpu":"50m","memory":"64Mi"}},"backendWorker":{"requests":{"cpu":"100m","memory":"256Mi"}},"blockBuilder":{"requests":{"cpu":"100m","memory":"512Mi"}},"distributor":{"requests":{"cpu":"100m","memory":"256Mi"}},"gateway":{"requests":{"cpu":"50m","memory":"64Mi"}},"liveStore":{"requests":{"cpu":"250m","memory":"1Gi"}},"metricsGenerator":{"requests":{"cpu":"100m","memory":"256Mi"}},"querier":{"requests":{"cpu":"100m","memory":"256Mi"}},"queryFrontend":{"requests":{"cpu":"50m","memory":"128Mi"}}}` | requests of the Tempo components (the chart sets none, which makes them BestEffort: first to be evicted under node pressure). No limits yet: size those from observed usage. |

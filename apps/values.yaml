@@ -153,8 +153,8 @@ otel:
 
   collector:
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
-    # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) takes
-    # enabled, brokers, topic and encoding from ip_agg_streams; setting them here has no effect.
+    # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) gets
+    # its enabled, brokers, topic and encoding from the ip_agg_streams app; setting them here has no effect.
     values: {}
 
   manager:
@@ -211,57 +211,24 @@ otel:
 ip_agg_streams:
   # -- Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to
   # Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm
-  # collector.ipAggKafka) on or off, with the brokers, topic and format below.
+  # collector.ipAggKafka) on or off, with the brokers below.
   enabled: true
   # -- ip-agg-streams image
   image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.2@sha256:609be294a2f599ac47bfdb21320227af45b07356606468fe10fac3a850ae079d
-  # -- Kafka CLI image of the create-topic init container and the topic-reconcile sidecar
-  kafkaImage: dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
-  # -- Consumer group and prefix of the app's internal topics
-  applicationId: ip-agg-streams
-  inputTopic: otlp-spans-ip
-  # -- otlp_proto or otlp_json; also sets the collector's encoding
-  inputFormat: otlp_proto
-  # -- Input topic retention. The counts live in the app, so this only has to cover consumer downtime.
-  inputRetentionMs: 3600000
-  # -- Input topic byte cap per partition (closed segments only). tempo.kafka.partitions x (this +
-  # inputSegmentBytes) counts against tempo.kafka.sizeLimit; at about 54 B a stripped span, 256 MiB x 3 holds roughly 15M
-  # spans.
-  inputRetentionBytesPerPartition: 268435456
-  # -- Input topic segment size and age. Retention deletes only closed segments, so these must be well below the
-  # retention limits; the broker's 256 MiB segments would keep about 0.75 GiB past the cap.
-  inputSegmentBytes: 67108864
-  inputSegmentMs: 600000
-  # -- Retention of the counts' changelog: window.size + 26h, what Kafka Streams sets on a topic it creates itself. Raise
-  # it with window.size, or a restarted pod restores too few counts.
-  changelogRetentionMs: 180000000
-  # -- Changelog byte cap per partition; counts against tempo.kafka.sizeLimit
-  changelogRetentionBytesPerPartition: 536870912
-  # -- How often the topic-reconcile sidecar re-creates the input topic if it is missing and re-applies the configs of
-  # the input topic and the app's internal topics
-  topicReconcileSeconds: 300
-  replicas: 2
-  # -- Threads per pod. There are 2 tasks per partition (parse, count), so replicas x this above
-  # 2 x tempo.kafka.partitions leaves threads idle.
-  streamThreads: 1
   # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
   remoteWriteUrls:
     - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
     - http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
-  # -- IPs pushed per pod (ORDER BY count DESC LIMIT topIps)
-  topIps: 10
-  window:
-    # -- Rolling window: requests of the last `size`, moving one `bucket` at a time
-    size: 24h
-    bucket: 1h
-  pushInterval: 60s
+  # -- Go's soft memory limit; keep it about 15% below resources.limits.memory. The app keeps at most 1M distinct IPs, which
+  # needs about 300 MiB.
+  goMemLimit: 320MiB
   resources:
     requests:
-      cpu: 500m
-      memory: 1536Mi
+      cpu: 50m
+      memory: 128Mi
     limits:
-      memory: 1536Mi
+      memory: 384Mi
 
 tempo:
   # -- filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage.
@@ -287,15 +254,14 @@ tempo:
     # -- image of the restart-clients container, which restarts the broker's clients whenever a new broker pod starts
     kubectlImage: dockerhub.repo.gpkg.io/alpine/k8s:1.34.13@sha256:4011c68d73de6803987509ad1ab9520124a27e31484e3f0e45f95a74ecac7a45
     # -- partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of
-    # ip-agg-streams' topics
+    # ip-agg-streams' input topic
     partitions: 3
     # -- how long the broker keeps spans; only matters while block-builders are down
     retentionHours: 6
     # -- per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit:
-    # tempo-traces partitions x (this + 256 MiB open segment), plus otlp-spans-ip partitions x
-    # (ip_agg_streams.inputRetentionBytesPerPartition + inputSegmentBytes), plus ip-agg-streams' changelog partitions x
-    # (ip_agg_streams.changelogRetentionBytesPerPartition + 50 MiB) and repartition topic partitions x 50 MiB.
-    # Defaults: 3 x (2.25 GiB + 320 MiB + 562 MiB + 50 MiB) = about 9.5 GiB of 10 GiB.
+    # tempo-traces partitions x (this + 256 MiB open segment), plus ip-agg-streams' topics, whose limits are set in the
+    # app (kafka.go): otlp-spans-ip partitions x 320 MiB and top-ips-state 288 MiB.
+    # Defaults: 3 x (2.25 GiB + 320 MiB) + 288 MiB = about 8 GiB of 10 GiB.
     retentionBytesPerPartition: 2147483648
     # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
     sizeLimit: 10Gi
