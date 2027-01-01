@@ -91,7 +91,7 @@ spec:
                       env:
                         - {name: KAFKA_BOOTSTRAP_SERVERS, value: {{ $v.kafkaBootstrapServers | quote }}}
                         - {name: REMOTE_WRITE_URLS, value: {{ join "," $v.remoteWriteUrls | quote }}}
-                        - {name: GOMEMLIMIT, value: {{ $v.goMemLimit | quote }}}
+                        - {name: GOMEMLIMIT, value: 320MiB}
                       # No readiness probe: nothing sends it traffic.
                       livenessProbe:
                         httpGet: {path: /healthz, port: http}

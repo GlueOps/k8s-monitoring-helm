@@ -118,13 +118,10 @@ after 5 days, so use it only to test.
 | host_network.opentelemetry_operator.metrics_port | int | `45061` |  |
 | host_network.opentelemetry_operator.webhook_port | int | `45060` |  |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers below. |
-| ip_agg_streams.goMemLimit | string | `"320MiB"` | Go's soft memory limit; keep it about 15% below resources.limits.memory. The app keeps at most 1M distinct IPs, which needs about 300 MiB. |
 | ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.1.2@sha256:609be294a2f599ac47bfdb21320227af45b07356606468fe10fac3a850ae079d"` | ip-agg-streams image |
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
-| ip_agg_streams.resources.limits.memory | string | `"384Mi"` |  |
-| ip_agg_streams.resources.requests.cpu | string | `"50m"` |  |
-| ip_agg_streams.resources.requests.memory | string | `"128Mi"` |  |
+| ip_agg_streams.resources | object | `{"limits":{"memory":"384Mi"},"requests":{"cpu":"50m","memory":"128Mi"}}` | The app keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): do not lower the limit |
 | loki.chunkConfig.allocatedMemory | int | `2024` |  |
 | loki.chunkConfig.batchSize | int | `2` |  |
 | loki.chunkConfig.maxItemMemory | int | `2` |  |

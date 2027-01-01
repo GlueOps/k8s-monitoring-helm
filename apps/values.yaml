@@ -220,9 +220,7 @@ ip_agg_streams:
   remoteWriteUrls:
     - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
     - http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
-  # -- Go's soft memory limit; keep it about 15% below resources.limits.memory. The app keeps at most 1M distinct IPs, which
-  # needs about 300 MiB.
-  goMemLimit: 320MiB
+  # -- The app keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): do not lower the limit
   resources:
     requests:
       cpu: 50m
