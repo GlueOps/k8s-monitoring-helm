@@ -126,6 +126,7 @@ otel:
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
     # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) gets
     # its enabled, brokers, topic and encoding from the ip_agg_streams app; setting them here has no effect.
+    # The same goes for collector.resources and collector.memoryLimitMiB: use monitoring_resources.otel.collector.
     values: {}
 
   manager:
@@ -228,7 +229,9 @@ tempo:
 
 # -- CPU and memory of every container of the stack, per container (not per replica total). The platform chart passes what
 # a cluster sets; everything else keeps the value below, and `{}` sets nothing. Each entry takes cpu_request, cpu_limit,
-# memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit.
+# memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit. Keep each request at or below
+# its limit, also when one of them is a default: Kubernetes rejects the pod otherwise, and the operator then deletes the running
+# Prometheus or Alertmanager.
 monitoring_resources:
   prometheus:
     # Memory follows the number of series.
@@ -266,10 +269,10 @@ monitoring_resources:
     gateway: {}
     gateway_exporter: {}
     canary: {}
-    # Log chunks read from S3. A smaller cache only makes repeated searches slower. This one is 1024 MiB, about 14 million log lines:
-    # raise it on clusters with many logs.
+    # Log chunks read from S3. A smaller cache only makes repeated searches slower. The cache is memory_limit / 1.2, and at
+    # least 128 MiB below it: here 1024 MiB, about 14 million log lines. With many logs, raise memory_request and memory_limit.
     chunks_cache: {cpu_request: 100m, memory_request: 1229Mi, memory_limit: 1229Mi}
-    # Search results, 128 MiB. It holds little: 24 MiB in use on a test cluster.
+    # Search results, 128 MiB. It holds little: 24 MiB in use on a test cluster. It does not start with a limit near 128Mi.
     results_cache: {cpu_request: 100m, memory_request: 128Mi, memory_limit: 256Mi}
     # in both cache pods
     cache_exporter: {}
@@ -285,14 +288,14 @@ monitoring_resources:
     backend_scheduler: {cpu_request: 50m, memory_request: 64Mi}
     backend_worker: {cpu_request: 100m, memory_request: 256Mi}
     gateway: {cpu_request: 50m, memory_request: 64Mi}
-    # 1024 MiB without a memory_limit
+    # 1024 MiB without a memory_limit, else like chunks_cache
     cache: {}
   kafka:
     # Keep the limit at 1Gi or more: the heap is a quarter of it and the broker needs about 200 MiB, also at 15,000 spans/s.
     broker: {cpu_request: 250m, memory_request: 1Gi, memory_limit: 2Gi}
     restart_clients: {cpu_request: 10m, memory_request: 32Mi, memory_limit: 128Mi}
   otel:
-    # on every node
+    # on every node. No CPU limit: a throttled collector drops data.
     collector: {cpu_request: 50m, memory_request: 256Mi, memory_limit: 512Mi}
     # It caches every ConfigMap, Deployment and ReplicaSet in the cluster. When it runs short, its pod webhook times out and pods start
     # without instrumentation.
