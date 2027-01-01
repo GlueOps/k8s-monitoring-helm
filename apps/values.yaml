@@ -214,7 +214,7 @@ ip_agg_streams:
   # collector.ipAggKafka) on or off, with the brokers below.
   enabled: true
   # -- ip-agg-streams image
-  image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.2.0@sha256:688cc91231b01cddb32e8d3df366d8fedddf2f5da4bef2b5f38801fc386341fa
+  image: ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.2.1@sha256:6593566d1b7c47f2d1061c0749c016645ce083b30e2f1c1a3d3493d13e03def8
   kafkaBootstrapServers: glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092
   # -- Both Prometheus replicas, like the collector's prometheusremotewrite exporters
   remoteWriteUrls:

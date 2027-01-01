@@ -118,7 +118,7 @@ after 5 days, so use it only to test.
 | host_network.opentelemetry_operator.metrics_port | int | `45061` |  |
 | host_network.opentelemetry_operator.webhook_port | int | `45060` |  |
 | ip_agg_streams.enabled | bool | `true` | Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to Prometheus as ip_agg_top_ip_requests. Also turns the collector's copy of the spans (otel-resources-helm collector.ipAggKafka) on or off, with the brokers below. |
-| ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.2.0@sha256:688cc91231b01cddb32e8d3df366d8fedddf2f5da4bef2b5f38801fc386341fa"` | ip-agg-streams image |
+| ip_agg_streams.image | string | `"ghcr.repo.gpkg.io/glueops/ip-aggs-streams:v0.2.1@sha256:6593566d1b7c47f2d1061c0749c016645ce083b30e2f1c1a3d3493d13e03def8"` | ip-agg-streams image |
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
 | ip_agg_streams.resources | object | `{"limits":{"memory":"384Mi"},"requests":{"cpu":"50m","memory":"128Mi"}}` | The app keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): do not lower the limit |
