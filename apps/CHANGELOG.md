@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.21.0...v0.21.1) (2027-01-01)
+
+
+### Dependencies
+
+* update ip-aggs-streams to v0.2.1 ([#632](https://github.com/GlueOps/k8s-monitoring-helm/issues/632)) ([2f8ee4d](https://github.com/GlueOps/k8s-monitoring-helm/commit/2f8ee4dff5cb4fec8d0eb39d155560dcef206cf0))
+
 ## [0.21.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.20.0...v0.21.0) (2027-01-01)
 
 
