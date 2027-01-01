@@ -65,8 +65,10 @@ spec:
             publishNotReadyAddresses: false
         # The caches do not take the defaults.
         chunksCache:
+          allocatedCPU: 100m
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         resultsCache:
+          {{- toYaml .Values.loki.resultsCache | nindent 10 }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         # On every node, to check that each one can reach Loki.
         lokiCanary:

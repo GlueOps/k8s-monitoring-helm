@@ -136,15 +136,28 @@ loki:
         memory: 64Mi
       limits:
         memory: 512Mi
+  # -- cache of log chunks read from S3. When it is full, the least recently used ones go, so a smaller cache only makes
+  # repeated searches slower. 1024 MiB holds about 14 million log lines; raise allocatedMemory (MiB) on clusters with
+  # many logs. The pod's memory request and limit are 1.2 x allocatedMemory.
   chunkConfig:
-    replicas: 2
+    replicas: 1
     maxItemMemory: 2
-    allocatedMemory: 2024
+    allocatedMemory: 1024
     batchSize: 2
     parallelism: 2
     writebackParallelism: 1
     writebackBuffer: 1000
-    writebackSizeLimit: 500MB 
+    writebackSizeLimit: 500MB
+  # -- cache of search results, allocatedMemory in MiB. It holds little: 24 MiB in use on a test cluster. The limit does
+  # not follow allocatedMemory: raise both, and keep it well above, as a full memcached was seen to go 50 MiB over.
+  resultsCache:
+    allocatedMemory: 128
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        memory: 256Mi
 
 otel:
   # -- replicas of the OpenTelemetry operator. Without a running one, new pods start without instrumentation.
@@ -263,14 +276,15 @@ tempo:
     retentionBytesPerPartition: 2147483648
     # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
     sizeLimit: 10Gi
-    # -- JVM heap; keep it under the memory limit, the rest is page cache
-    heapOpts: "-Xms1g -Xmx1g"
+    # -- JVM heap; keep it under the memory limit, the rest is page cache. The broker needs about 200 MiB of it, also at
+    # 15,000 spans/s.
+    heapOpts: "-Xms512m -Xmx512m"
     # -- broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler
     # place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it.
     resources:
       requests:
         cpu: 250m
-        memory: 1536Mi
+        memory: 1Gi
         ephemeral-storage: 10Gi
       limits:
         memory: 2Gi

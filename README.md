@@ -122,14 +122,7 @@ after 5 days, so use it only to test.
 | ip_agg_streams.kafkaBootstrapServers | string | `"glueops-core-tempo-kafka.glueops-core-monitoring.svc.cluster.local:9092"` |  |
 | ip_agg_streams.remoteWriteUrls | list | `["http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write","http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write"]` | Both Prometheus replicas, like the collector's prometheusremotewrite exporters |
 | ip_agg_streams.resources | object | `{"limits":{"memory":"384Mi"},"requests":{"cpu":"50m","memory":"128Mi"}}` | The app keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): do not lower the limit |
-| loki.chunkConfig.allocatedMemory | int | `2024` |  |
-| loki.chunkConfig.batchSize | int | `2` |  |
-| loki.chunkConfig.maxItemMemory | int | `2` |  |
-| loki.chunkConfig.parallelism | int | `2` |  |
-| loki.chunkConfig.replicas | int | `2` |  |
-| loki.chunkConfig.writebackBuffer | int | `1000` |  |
-| loki.chunkConfig.writebackParallelism | int | `1` |  |
-| loki.chunkConfig.writebackSizeLimit | string | `"500MB"` |  |
+| loki.chunkConfig | object | `{"allocatedMemory":1024,"batchSize":2,"maxItemMemory":2,"parallelism":2,"replicas":1,"writebackBuffer":1000,"writebackParallelism":1,"writebackSizeLimit":"500MB"}` | cache of log chunks read from S3. When it is full, the least recently used ones go, so a smaller cache only makes repeated searches slower. 1024 MiB holds about 14 million log lines; raise allocatedMemory (MiB) on clusters with many logs. The pod's memory request and limit are 1.2 x allocatedMemory. |
 | loki.resources.default | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"20m","memory":"64Mi"}}` | distributor, query-frontend, query-scheduler, index-gateway, compactor and ruler |
 | loki.resources.ingester.limits.memory | string | `"2Gi"` |  |
 | loki.resources.ingester.requests.cpu | string | `"100m"` |  |
@@ -138,6 +131,7 @@ after 5 days, so use it only to test.
 | loki.resources.querier.limits.memory | string | `"4Gi"` |  |
 | loki.resources.querier.requests.cpu | string | `"100m"` |  |
 | loki.resources.querier.requests.memory | string | `"512Mi"` |  |
+| loki.resultsCache | object | `{"allocatedMemory":128,"resources":{"limits":{"memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}}` | cache of search results, allocatedMemory in MiB. It holds little: 24 MiB in use on a test cluster. The limit does not follow allocatedMemory: raise both, and keep it well above, as a full memcached was seen to go 50 MiB over. |
 | loki.retention_period | string | `"360h"` | how long logs are kept (limits_config.retention_period). Must be a multiple of 24h. |
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
 | otel.collector.values | object | `{}` |  |
@@ -182,14 +176,14 @@ after 5 days, so use it only to test.
 | prometheus.service_monitor | bool | `false` |  |
 | prometheus.sizeLimit | string | `"15Gi"` | Disk space of each Prometheus: its emptyDir sizeLimit and ephemeral-storage request. The kubelet evicts the pod past it, so keep it well above retentionSize. |
 | tempo.compaction_block_retention | string | `"168h"` |  |
-| tempo.kafka.heapOpts | string | `"-Xms1g -Xmx1g"` | JVM heap; keep it under the memory limit, the rest is page cache |
+| tempo.kafka.heapOpts | string | `"-Xms512m -Xmx512m"` | JVM heap; keep it under the memory limit, the rest is page cache. The broker needs about 200 MiB of it, also at 15,000 spans/s. |
 | tempo.kafka.image | string | `"dockerhub.repo.gpkg.io/apache/kafka:4.4.0@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f"` | broker image (KRaft, broker and controller in one process) |
 | tempo.kafka.kubectlImage | string | `"dockerhub.repo.gpkg.io/alpine/k8s:1.34.13@sha256:4011c68d73de6803987509ad1ab9520124a27e31484e3f0e45f95a74ecac7a45"` | image of the restart-clients container, which restarts the broker's clients whenever a new broker pod starts |
 | tempo.kafka.nodeFailureTolerationSeconds | int | `30` | seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300) |
 | tempo.kafka.partitions | int | `3` | partitions of the tempo-traces topic (block-builder and live-store run one replica per partition), and of ip-agg-streams' input topic |
 | tempo.kafka.priorityClassName | string | `""` | PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default |
 | tempo.kafka.producerMaxBufferedBytes | int | `268435456` | max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB) |
-| tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1536Mi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
+| tempo.kafka.resources | object | `{"limits":{"memory":"2Gi"},"requests":{"cpu":"250m","ephemeral-storage":"10Gi","memory":"1Gi"}}` | broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it. |
 | tempo.kafka.retentionBytesPerPartition | int | `2147483648` | per-partition byte cap of tempo-traces. Everything on the broker must stay below sizeLimit: tempo-traces partitions x (this + 256 MiB open segment), plus ip-agg-streams' topics, whose limits are set in the app (kafka.go): otlp-spans-ip partitions x 320 MiB and top-ips-state 288 MiB. Defaults: 3 x (2.25 GiB + 320 MiB) + 288 MiB = about 8 GiB of 10 GiB. |
 | tempo.kafka.retentionHours | int | `6` | how long the broker keeps spans; only matters while block-builders are down |
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it |
