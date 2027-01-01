@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.21.1...v0.22.0) (2027-01-01)
+
+
+### Features
+
+* use less memory for the Loki caches and Kafka ([#634](https://github.com/GlueOps/k8s-monitoring-helm/issues/634)) ([fdb54bb](https://github.com/GlueOps/k8s-monitoring-helm/commit/fdb54bbb6a78cf256fe84b9878507b421895053b))
+
 ## [0.21.1](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.21.0...v0.21.1) (2027-01-01)
 
 
