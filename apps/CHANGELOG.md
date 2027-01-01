@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.20.0...v0.21.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* run the Go version of ip-agg-streams ([#630](https://github.com/GlueOps/k8s-monitoring-helm/issues/630))
+
+### Features
+
+* run the Go version of ip-agg-streams ([#630](https://github.com/GlueOps/k8s-monitoring-helm/issues/630)) ([eb182b6](https://github.com/GlueOps/k8s-monitoring-helm/commit/eb182b637b28b034c293fba6e215f88d8a03d7cb))
+
 ## [0.20.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.19.0...v0.20.0) (2026-12-31)
 
 
