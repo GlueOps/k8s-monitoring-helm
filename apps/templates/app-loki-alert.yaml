@@ -60,9 +60,7 @@ spec:
           enabled: true
           imagePullPolicy: IfNotPresent
           resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.alert_controller) | nindent 12 }}
 
 
         # The lokialertrulegroups.metacontroller.glueops.dev CRD is installed by the

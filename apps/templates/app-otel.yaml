@@ -54,4 +54,6 @@ spec:
               webhookPort: {{ .Values.host_network.opentelemetry_operator.webhook_port }}
               metricsPort: {{ .Values.host_network.opentelemetry_operator.metrics_port }}
               healthzPort: {{ .Values.host_network.opentelemetry_operator.healthz_port }}
+            resources:
+              {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.otel.operator) | nindent 14 }}
             {{- toYaml .Values.otel.manager | nindent 12 }}

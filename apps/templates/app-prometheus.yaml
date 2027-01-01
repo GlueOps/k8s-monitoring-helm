@@ -63,6 +63,8 @@ spec:
               registry: {{ .Values.base_registries.quay_io }}
             {{- toYaml .Values.glueops_node_and_tolerations | nindent 12 }}
             logLevel: {{ .Values.prometheus.alertmanager_log_level }}
+            resources:
+              {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.alertmanager) | nindent 14 }}
             replicas: 2
             alertmanagerConfigMatcherStrategy:
               type: OnNamespace
@@ -82,18 +84,26 @@ spec:
         prometheus-node-exporter:
           image:
             registry: {{ .Values.base_registries.quay_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.node_exporter) | nindent 12 }}
         kube-state-metrics:
           image:
             registry: {{ .Values.base_registries.registry_k8s_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.kube_state_metrics) | nindent 12 }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
           metricLabelsAllowlist: 
             - pods=[*]  
         prometheusOperator:
           image:
             registry: {{ .Values.base_registries.quay_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.operator) | nindent 12 }}
           prometheusConfigReloader:
             image:
               registry: {{ .Values.base_registries.quay_io }}
+            resources:
+              {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.config_reloader) | nindent 14 }}
           thanosImage:
             registry: {{ .Values.base_registries.quay_io }}
           hostNetwork: {{ .Values.host_network.enabled }}
@@ -134,11 +144,7 @@ spec:
             arbitraryFSAccessThroughSMs:
               deny: true
             resources:
-              requests:
-                memory: 2Gi  # Minimum request
-                ephemeral-storage: {{ .Values.prometheus.sizeLimit }}
-              limits:
-                memory: 4Gi 
+              {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.server "storage" .Values.prometheus.sizeLimit) | nindent 14 }}
             externalLabels:
               captain_domain: {{ .Values.captain_domain }}
             ruleSelector: {}
@@ -160,6 +166,8 @@ spec:
             thanos:
               baseImage: {{ .Values.base_registries.quay_io }}/thanos/thanos
               version: v0.42.4
+              resources:
+                {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.thanos_sidecar) | nindent 16 }}
               objectStorageConfig:
                 secret: 
                 {{- toYaml .Values.thanos.storage | nindent 18 }}
