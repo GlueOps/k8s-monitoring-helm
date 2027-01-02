@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.25.0...v0.26.0) (2027-01-02)
+
+
+### Features
+
+* keep the working files of Thanos on an emptyDir instead of PVCs ([#644](https://github.com/GlueOps/k8s-monitoring-helm/issues/644)) ([52504d5](https://github.com/GlueOps/k8s-monitoring-helm/commit/52504d5277925664e20d042d71a203d20bf856a2))
+
 ## [0.25.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.24.0...v0.25.0) (2027-01-02)
 
 
