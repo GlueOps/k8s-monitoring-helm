@@ -62,12 +62,7 @@ spec:
           replicaCount: 1
           replicaLabels: ["__replica__"]
           resources:
-            requests:
-              cpu: 2
-              memory: 1024Mi
-            limits:
-               cpu: 3
-               memory: 2024Mi
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.thanos.query) | nindent 12 }}
           # The kps Thanos sidecars; the in-chart store gateway is added by endpoints.autogen.
           endpoints:
             static:
@@ -114,12 +109,9 @@ spec:
             - --deduplication.func=penalty
             {{- end }}
           resources:
-            requests:
-              cpu: 2
-              memory: 512Mi
-            limits:
-               cpu: 3
-               memory: 2024Mi
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.thanos.compactor) | nindent 12 }}
         storegateway:
           enabled: true
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.thanos.store_gateway) | nindent 12 }}
           replicaCount: 1

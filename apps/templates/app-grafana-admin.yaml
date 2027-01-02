@@ -36,9 +36,13 @@ spec:
         # A Role instead of a ClusterRole; with resource: configmap below, Grafana's token can't read any Secret.
         rbac:
           namespaced: true
+        resources:
+          {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.grafana.admin) | nindent 10 }}
         sidecar:
           image:
             registry: {{ .Values.base_registries.quay_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.grafana.dashboard_sidecar) | nindent 12 }}
           dashboards:
             enabled: true
             label: grafana_cluster_administrator_dashboard

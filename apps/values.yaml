@@ -107,57 +107,15 @@ loki:
   #     secretAccessKey: <secret-key>
   #     s3ForcePathStyle: false
   #     insecure: false
-  # Memory per part. Under load (2 MB/s of logs, 8 large searches at once) a querier reached 2.9 GiB, an ingester 1.7 GiB
-  # and every other part stayed below 0.15 GiB.
-  resources:
-    querier:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-      limits:
-        memory: 4Gi
-    ingester:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-      limits:
-        memory: 2Gi
-    # -- grows by about 0.1 MB per log stream
-    pattern_ingester:
-      requests:
-        cpu: 20m
-        memory: 64Mi
-      limits:
-        memory: 1Gi
-    # -- distributor, query-frontend, query-scheduler, index-gateway, compactor and ruler
-    default:
-      requests:
-        cpu: 20m
-        memory: 64Mi
-      limits:
-        memory: 512Mi
-  # -- cache of log chunks read from S3. When it is full, the least recently used ones go, so a smaller cache only makes
-  # repeated searches slower. 1024 MiB holds about 14 million log lines; raise allocatedMemory (MiB) on clusters with
-  # many logs. The pod's memory request and limit are 1.2 x allocatedMemory.
+  # -- the log chunk cache. Its size follows monitoring_resources.loki.chunks_cache.
   chunkConfig:
     replicas: 1
     maxItemMemory: 2
-    allocatedMemory: 1024
     batchSize: 2
     parallelism: 2
     writebackParallelism: 1
     writebackBuffer: 1000
     writebackSizeLimit: 500MB
-  # -- cache of search results, allocatedMemory in MiB. It holds little: 24 MiB in use on a test cluster. The limit does
-  # not follow allocatedMemory: raise both, and keep it well above, as a full memcached was seen to go 50 MiB over.
-  resultsCache:
-    allocatedMemory: 128
-    resources:
-      requests:
-        cpu: 100m
-        memory: 128Mi
-      limits:
-        memory: 256Mi
 
 otel:
   # -- replicas of the OpenTelemetry operator. Without a running one, new pods start without instrumentation.
@@ -168,6 +126,7 @@ otel:
     # Values for the otel-resources chart, passed next to captain_domain (see its values.yaml).
     # collector.ipAggKafka (the copy of the SERVER spans, stripped to their client IP, for ip-agg-streams) gets
     # its enabled, brokers, topic and encoding from the ip_agg_streams app; setting them here has no effect.
+    # The same goes for collector.resources and collector.memoryLimitMiB: use monitoring_resources.otel.collector.
     values: {}
 
   manager:
@@ -211,15 +170,6 @@ otel:
       go:
         repository: "ghcr.repo.gpkg.io/open-telemetry/opentelemetry-go-instrumentation/autoinstrumentation-go"
         tag: "v0.24.0@sha256:664715c04cb854ffdbb920ea1289a86b0717f39e46b18e6584caa9e1f2e4d83f"
-    # The operator caches every ConfigMap, Deployment and ReplicaSet in the cluster. When it runs short, its pod webhook
-    # times out and pods start without instrumentation.
-    resources:
-      limits:
-        cpu: 500m
-        memory: 512Mi
-      requests:
-        cpu: 100m
-        memory: 64Mi
 
 ip_agg_streams:
   # -- Deploy ip-agg-streams (GlueOps/ip-aggs-streams): the top client IPs of a rolling 24h window, remote-written to
@@ -233,13 +183,6 @@ ip_agg_streams:
   remoteWriteUrls:
     - http://prometheus-glueops-core-kps-prometheus-0.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
     - http://prometheus-glueops-core-kps-prometheus-1.prometheus-operated.glueops-core-monitoring.svc:9090/api/v1/write
-  # -- The app keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): do not lower the limit
-  resources:
-    requests:
-      cpu: 50m
-      memory: 128Mi
-    limits:
-      memory: 384Mi
 
 tempo:
   # -- filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage.
@@ -274,20 +217,9 @@ tempo:
     # app (kafka.go): otlp-spans-ip partitions x 320 MiB and top-ips-state 288 MiB.
     # Defaults: 3 x (2.25 GiB + 320 MiB) + 288 MiB = about 8 GiB of 10 GiB.
     retentionBytesPerPartition: 2147483648
-    # -- emptyDir sizeLimit of the broker's log dir (node ephemeral storage); the kubelet evicts the pod past it
+    # -- emptyDir sizeLimit of the broker's log dir, and its ephemeral-storage request, so that the scheduler picks a node with
+    # room for it; the kubelet evicts the pod past it
     sizeLimit: 10Gi
-    # -- JVM heap; keep it under the memory limit, the rest is page cache. The broker needs about 200 MiB of it, also at
-    # 15,000 spans/s.
-    heapOpts: "-Xms512m -Xmx512m"
-    # -- broker container resources. The ephemeral-storage request (keep it equal to sizeLimit) makes the scheduler
-    # place the broker on a node with room for its log dir instead of one that DiskPressure-evicts it.
-    resources:
-      requests:
-        cpu: 250m
-        memory: 1Gi
-        ephemeral-storage: 10Gi
-      limits:
-        memory: 2Gi
     # -- seconds the broker stays bound to a NotReady/unreachable node before it is evicted and rescheduled (k8s default 300)
     nodeFailureTolerationSeconds: 30
     # -- PriorityClass of the broker pod so other workloads can't preempt it; empty leaves the cluster default
@@ -295,45 +227,81 @@ tempo:
     # -- max unacknowledged bytes each distributor buffers for Kafka (Tempo default 1 GiB)
     producerMaxBufferedBytes: 268435456
 
-  # -- requests of the Tempo components (the chart sets none, which makes them BestEffort: first to be evicted under
-  # node pressure). No limits yet: size those from observed usage.
-  resources:
-    distributor:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-    liveStore:
-      requests:
-        cpu: 250m
-        memory: 1Gi
-    blockBuilder:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-    metricsGenerator:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-    querier:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-    queryFrontend:
-      requests:
-        cpu: 50m
-        memory: 128Mi
-    backendScheduler:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-    backendWorker:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-    gateway:
-      requests:
-        cpu: 50m
-        memory: 64Mi
+# -- CPU and memory of every container of the stack, per container (not per replica total). The platform chart passes what
+# a cluster sets; everything else keeps the value below, and `{}` sets nothing. Each entry takes cpu_request, cpu_limit,
+# memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit. Keep each request at or below
+# its limit, also when one of them is a default: Kubernetes rejects the pod otherwise. For the Prometheus and Alertmanager pods
+# the chart then does not render (memory), or the operator deletes the running pods (CPU).
+monitoring_resources:
+  prometheus:
+    # Memory follows the number of series.
+    server: {memory_request: 2Gi, memory_limit: 4Gi}
+    thanos_sidecar: {}
+    # The operator requests this much when nothing is set.
+    alertmanager: {memory_request: 200Mi}
+    # in the Prometheus and Alertmanager pods
+    config_reloader: {}
+    operator: {}
+    kube_state_metrics: {}
+    node_exporter: {}
+  thanos:
+    query: {cpu_request: 100m, cpu_limit: "3", memory_request: 1024Mi, memory_limit: 2024Mi}
+    compactor: {cpu_request: 100m, cpu_limit: "3", memory_request: 512Mi, memory_limit: 2024Mi}
+    store_gateway: {}
+  grafana:
+    admin: {}
+    dev: {}
+    # in both Grafana pods
+    dashboard_sidecar: {}
+  # Under load (2 MB/s of logs, 8 large searches at once) a querier reached 2.9 GiB, an ingester 1.7 GiB and every other part stayed
+  # below 0.15 GiB.
+  loki:
+    distributor: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    ingester: {cpu_request: 100m, memory_request: 512Mi, memory_limit: 2Gi}
+    # grows by about 0.1 MB per log stream
+    pattern_ingester: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 1Gi}
+    querier: {cpu_request: 100m, memory_request: 512Mi, memory_limit: 4Gi}
+    query_frontend: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    query_scheduler: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    index_gateway: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    compactor: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    ruler: {cpu_request: 20m, memory_request: 64Mi, memory_limit: 512Mi}
+    gateway: {}
+    gateway_exporter: {}
+    canary: {}
+    # Log chunks read from S3. A smaller cache only makes repeated searches slower. The cache is memory_limit / 1.2, and at
+    # least 128 MiB below it: here 1024 MiB, about 14 million log lines. With many logs, raise memory_request and memory_limit.
+    chunks_cache: {cpu_request: 100m, memory_request: 1229Mi, memory_limit: 1229Mi}
+    # Search results, 128 MiB. It holds little: 24 MiB in use on a test cluster. It does not start with a limit near 128Mi.
+    results_cache: {cpu_request: 100m, memory_request: 128Mi, memory_limit: 256Mi}
+    # in both cache pods
+    cache_exporter: {}
+    alert_controller: {cpu_request: 100m, memory_request: 128Mi}
+  # No limits yet: size those from observed usage.
+  tempo:
+    distributor: {cpu_request: 100m, memory_request: 256Mi}
+    block_builder: {cpu_request: 100m, memory_request: 512Mi}
+    live_store: {cpu_request: 250m, memory_request: 1Gi}
+    metrics_generator: {cpu_request: 100m, memory_request: 256Mi}
+    querier: {cpu_request: 100m, memory_request: 256Mi}
+    query_frontend: {cpu_request: 50m, memory_request: 128Mi}
+    backend_scheduler: {cpu_request: 50m, memory_request: 64Mi}
+    backend_worker: {cpu_request: 100m, memory_request: 256Mi}
+    gateway: {cpu_request: 50m, memory_request: 64Mi}
+    # 1024 MiB without a memory_limit, else like chunks_cache
+    cache: {}
+  kafka:
+    # Keep the limit at 1Gi or more: the heap is a quarter of it and the broker needs about 200 MiB, also at 15,000 spans/s.
+    broker: {cpu_request: 250m, memory_request: 1Gi, memory_limit: 2Gi}
+    restart_clients: {cpu_request: 10m, memory_request: 32Mi, memory_limit: 128Mi}
+  otel:
+    # on every node. No CPU limit: a throttled collector drops data.
+    collector: {cpu_request: 50m, memory_request: 256Mi, memory_limit: 512Mi}
+    # It caches every ConfigMap, Deployment and ReplicaSet in the cluster. When it runs short, its pod webhook times out and pods start
+    # without instrumentation.
+    operator: {cpu_request: 100m, cpu_limit: 500m, memory_request: 64Mi, memory_limit: 512Mi}
+    # It keeps at most 1M distinct IPs, which needs about 300 MiB (its GOMEMLIMIT is 320 MiB): more is no use, and do not lower the limit.
+    ip_agg_streams: {cpu_request: 50m, memory_request: 128Mi, memory_limit: 384Mi}
 
 grafana:
   # @ignored

@@ -97,7 +97,7 @@ spec:
                         httpGet: {path: /healthz, port: http}
                         periodSeconds: 20
                       resources:
-                        {{- toYaml $v.resources | nindent 24 }}
+                        {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.otel.ip_agg_streams) | nindent 24 }}
                       securityContext:
                         allowPrivilegeEscalation: false
                         readOnlyRootFilesystem: true

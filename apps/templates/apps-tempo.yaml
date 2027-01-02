@@ -39,6 +39,11 @@ spec:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         memcached:
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.cache) | nindent 12 }}
+          {{- with .Values.monitoring_resources.tempo.cache.memory_limit }}
+          allocatedMemory: {{ include "monitoring.cacheMiB" . }}
+          {{- end }}
         tempo:
           # Trace graphs are limited to 3 hours by the chart (queryFrontend.config.metrics.max_duration): known issue, see the README.
           structuredConfig:
@@ -65,7 +70,7 @@ spec:
         metricsGenerator:
          enabled: true
          resources:
-           {{- toYaml .Values.tempo.resources.metricsGenerator | nindent 11 }}
+           {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.metrics_generator) | nindent 11 }}
          config:
             processor:
               service_graphs:
@@ -97,26 +102,26 @@ spec:
         blockBuilder:
           replicas: {{ .Values.tempo.kafka.partitions }}
           resources:
-            {{- toYaml .Values.tempo.resources.blockBuilder | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.block_builder) | nindent 12 }}
         liveStore:
           replicas: {{ .Values.tempo.kafka.partitions }}
           resources:
-            {{- toYaml .Values.tempo.resources.liveStore | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.live_store) | nindent 12 }}
         distributor:
           resources:
-            {{- toYaml .Values.tempo.resources.distributor | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.distributor) | nindent 12 }}
         querier:
           resources:
-            {{- toYaml .Values.tempo.resources.querier | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.querier) | nindent 12 }}
         queryFrontend:
           resources:
-            {{- toYaml .Values.tempo.resources.queryFrontend | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.query_frontend) | nindent 12 }}
         backendWorker:
           resources:
-            {{- toYaml .Values.tempo.resources.backendWorker | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.backend_worker) | nindent 12 }}
         backendScheduler:
           resources:
-            {{- toYaml .Values.tempo.resources.backendScheduler | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.backend_scheduler) | nindent 12 }}
           config:
             provider:
               compaction:
@@ -129,7 +134,7 @@ spec:
           enabled: true
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
           resources:
-            {{- toYaml .Values.tempo.resources.gateway | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.tempo.gateway) | nindent 12 }}
         metaMonitoring:
           serviceMonitor:
             enabled: true
@@ -311,7 +316,8 @@ spec:
                         - name: KAFKA_LOG_SEGMENT_BYTES
                           value: "268435456"
                         - name: KAFKA_HEAP_OPTS
-                          value: {{ .Values.tempo.kafka.heapOpts | quote }}
+                          {{- $heap := div (include "monitoring.mib" .Values.monitoring_resources.kafka.broker.memory_limit) 4 }}
+                          value: "-Xms{{ $heap }}m -Xmx{{ $heap }}m"
                       readinessProbe:
                         tcpSocket:
                           port: kafka
@@ -322,7 +328,7 @@ spec:
                         initialDelaySeconds: 60
                         periodSeconds: 20
                       resources:
-                        {{- toYaml .Values.tempo.kafka.resources | nindent 24 }}
+                        {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.kafka.broker "storage" .Values.tempo.kafka.sizeLimit) | nindent 24 }}
                       securityContext:
                         allowPrivilegeEscalation: false
                         capabilities:
@@ -355,8 +361,7 @@ spec:
                         - name: HOME
                           value: /tmp
                       resources:
-                        requests: {cpu: 10m, memory: 32Mi}
-                        limits: {memory: 128Mi}
+                        {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.kafka.restart_clients) | nindent 24 }}
                       securityContext:
                         allowPrivilegeEscalation: false
                         capabilities:

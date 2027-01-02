@@ -38,7 +38,7 @@ spec:
         - name: chunksCache.maxItemMemory
           value: '{{ .Values.loki.chunkConfig.maxItemMemory }}'
         - name: chunksCache.allocatedMemory
-          value: '{{ .Values.loki.chunkConfig.allocatedMemory }}'
+          value: '{{ include "monitoring.cacheMiB" .Values.monitoring_resources.loki.chunks_cache.memory_limit }}'
         - name: chunksCache.batchSize
           value: '{{ .Values.loki.chunkConfig.batchSize }}'
         - name: chunksCache.parallelism
@@ -65,15 +65,20 @@ spec:
             publishNotReadyAddresses: false
         # The caches do not take the defaults.
         chunksCache:
-          allocatedCPU: 100m
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.chunks_cache) | nindent 12 }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         resultsCache:
-          {{- toYaml .Values.loki.resultsCache | nindent 10 }}
+          allocatedMemory: {{ include "monitoring.cacheMiB" .Values.monitoring_resources.loki.results_cache.memory_limit }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.results_cache) | nindent 12 }}
           {{- toYaml .Values.glueops_node_and_tolerations | nindent 10 }}
         # On every node, to check that each one can reach Loki.
         lokiCanary:
           image:
             registry: {{ .Values.base_registries.docker_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.canary) | nindent 12 }}
           tolerations:
             - operator: Exists
         #ext_threads=10,ext_max_sleep=10000,slab_automove_freeratio=0.10,ext_recache_rate=0
@@ -91,15 +96,21 @@ spec:
             clientMaxBodySize: 100M   # Loki's own limit; the chart's 4M would reject large batches from the collector
           image:
             registry: {{ .Values.base_registries.docker_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.gateway) | nindent 12 }}
           metrics:
             image:
               registry: {{ .Values.base_registries.ghcr_io }}
+            resources:
+              {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.gateway_exporter) | nindent 14 }}
         memcached:
           image:
             registry: {{ .Values.base_registries.docker_io }}
         memcachedExporter:
           image:
             registry: {{ .Values.base_registries.docker_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.cache_exporter) | nindent 12 }}
         sidecar:
           image:
             registry: {{ .Values.base_registries.docker_io }}
@@ -202,47 +213,47 @@ spec:
           zoneAwareReplication:
             enabled: false
           resources:
-            {{- toYaml .Values.loki.resources.ingester | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.ingester) | nindent 12 }}
         querier:
           replicas: 3
           maxUnavailable: 1
           resources:
-            {{- toYaml .Values.loki.resources.querier | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.querier) | nindent 12 }}
         distributor:
           replicas: 2
           maxUnavailable: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.distributor) | nindent 12 }}
         queryFrontend:
           replicas: 2
           maxUnavailable: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.query_frontend) | nindent 12 }}
         queryScheduler:
           replicas: 2
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.query_scheduler) | nindent 12 }}
         indexGateway:
           replicas: 2
           maxUnavailable: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.index_gateway) | nindent 12 }}
         compactor:
           replicas: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.compactor) | nindent 12 }}
         ruler:
           enabled: true
           replicas: 2
           maxUnavailable: 1
           resources:
-            {{- toYaml .Values.loki.resources.default | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.ruler) | nindent 12 }}
         # Finds the log patterns that Grafana's Logs Drilldown shows.
         patternIngester:
           enabled: true
           replicas: 1
           resources:
-            {{- toYaml .Values.loki.resources.pattern_ingester | nindent 12 }}
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.pattern_ingester) | nindent 12 }}
         singleBinary:
           replicas: 0
         read:
