@@ -33,7 +33,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/prometheus-community/charts
     chart: kube-prometheus-stack
-    targetRevision: 93.1.1
+    targetRevision: 97.3.1
     helm:
       skipCrds: true
       values: |-
@@ -96,6 +96,9 @@ spec:
           metricLabelsAllowlist: 
             - pods=[*]  
         prometheusOperator:
+          featureGates:
+            # It adds a finalizer that only a running operator with this gate removes, so deleting Prometheus or Alertmanager can hang.
+            StatusForConfigurationResources: false
           image:
             registry: {{ .Values.base_registries.quay_io }}
           resources:
@@ -166,7 +169,7 @@ spec:
             retentionSize: {{ .Values.prometheus.retentionSize }}
             thanos:
               baseImage: {{ .Values.base_registries.quay_io }}/thanos/thanos
-              version: v0.42.4
+              version: v0.42.5
               resources:
                 {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.prometheus.thanos_sidecar) | nindent 16 }}
               objectStorageConfig:
