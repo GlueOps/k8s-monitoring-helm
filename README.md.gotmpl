@@ -21,7 +21,6 @@ before the platform chart. No Application in `apps/` may render a CRD:
 | `glueops-core-tempo` | tempo-distributed | `helm.skipCrds: true` |
 | `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | grafana-dashboards (GlueOps/grafana-dashboards-helm) | `helm.skipCrds: true` (no CRDs upstream) |
-| `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
 | `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, otel-resources (GlueOps/otel-resources-helm) | no CRDs, nothing to suppress |
 
 `hack/check-no-crds.sh` renders every Application's source the way Argo CD would (following app-of-apps children)
@@ -40,6 +39,35 @@ an agent that no longer fits the operator only shows as missing data.
 Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (upstream stopped serving
 `v1alpha1` in v0.164.0). Everything deployed from `GlueOps/otel-resources-helm` is
 `v1beta1`.
+
+## Alerts on logs
+
+Loki loads alert rules from every ConfigMap with the label `loki_rule`, in any namespace. A change is active within about two
+minutes, and the alert goes to the same Alertmanager as the metric alerts. Grafana lists the rules under Alerting.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-log-alerts
+  labels:
+    loki_rule: ""
+data:
+  shop.yaml: |
+    groups:
+      - name: shop
+        rules:
+          - alert: CheckoutErrors
+            expr: sum(count_over_time({k8s_namespace_name="shop"} |= `ERROR` [5m])) > 10
+            for: 5m
+            labels:
+              namespace: shop   # the namespace of the AlertmanagerConfig that should send it
+```
+
+**One broken rule blocks every rule on the cluster.** New and changed rules stop loading, and after a restart of the ruler no log
+alert works until it is fixed. Check rules before you merge them, with `lokitool` from the
+[Loki releases](https://github.com/grafana/loki/releases): `lokitool rules check shop.yaml` (the rule file, not the ConfigMap).
+The admin Grafana shows a broken rule in the dashboard "Loki Overview".
 
 ## Thanos
 

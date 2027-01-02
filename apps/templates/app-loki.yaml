@@ -111,9 +111,17 @@ spec:
             registry: {{ .Values.base_registries.docker_io }}
           resources:
             {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.cache_exporter) | nindent 12 }}
+        # Loads the alert rules from every ConfigMap with the label loki_rule, in any namespace (see the README).
         sidecar:
           image:
             registry: {{ .Values.base_registries.docker_io }}
+          resources:
+            {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.rules_sidecar) | nindent 12 }}
+          enableUniqueFilenames: true   # two ConfigMaps may use the same file name
+          rules:
+            folder: /var/loki-rules/{{ .Values.captain_domain }}   # one folder per Loki tenant
+            searchNamespace: ALL
+            resource: configmap   # the default also reads all Secrets
         loki:
           configStorageType: Secret   # it holds the S3 keys
           image:
@@ -181,6 +189,10 @@ spec:
           rulerConfig:
             alertmanager_url: http://_http-web._tcp.alertmanager-operated.glueops-core-monitoring.svc.cluster.local
             enable_alertmanager_discovery: true
+            storage:
+              type: local
+              local:
+                directory: /var/loki-rules   # not /rules, which Loki uses as a scratch folder
           storage:
           {{- toYaml .Values.loki.storage | nindent 12 }}
           # Both for Loki 4: it does not know boltdb_shipper, a chart default for an index type we do not use, and it
@@ -244,6 +256,7 @@ spec:
             {{- include "monitoring.resources" (dict "entry" .Values.monitoring_resources.loki.compactor) | nindent 12 }}
         ruler:
           enabled: true
+          sidecar: true
           replicas: 2
           maxUnavailable: 1
           resources:
