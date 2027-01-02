@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.23.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.22.0...v0.23.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* set the CPU and memory of every container in one place ([#636](https://github.com/GlueOps/k8s-monitoring-helm/issues/636))
+
+### Features
+
+* set the CPU and memory of every container in one place ([#636](https://github.com/GlueOps/k8s-monitoring-helm/issues/636)) ([646c2b1](https://github.com/GlueOps/k8s-monitoring-helm/commit/646c2b15823682c331440053797102b2aefb419d))
+
 ## [0.22.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.21.1...v0.22.0) (2027-01-01)
 
 
