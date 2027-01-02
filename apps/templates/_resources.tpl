@@ -1,4 +1,5 @@
-{{/* requests and limits of one entry of monitoring_resources. storage: an ephemeral-storage request (optional). */}}
+{{/* requests and limits of one entry of monitoring_resources. storage: an ephemeral-storage request (optional),
+also its limit with storageLimit. */}}
 {{- define "monitoring.resources" -}}
 {{- $e := .entry }}
 {{- $requests := dict }}
@@ -8,6 +9,7 @@
 {{- with .storage }}{{ $_ := set $requests "ephemeral-storage" . }}{{ end }}
 {{- with $e.cpu_limit }}{{ $_ := set $limits "cpu" . }}{{ end }}
 {{- with $e.memory_limit }}{{ $_ := set $limits "memory" . }}{{ end }}
+{{- if .storageLimit }}{{ $_ := set $limits "ephemeral-storage" .storage }}{{ end }}
 {{- $out := dict }}
 {{- with $requests }}{{ $_ := set $out "requests" . }}{{ end }}
 {{- with $limits }}{{ $_ := set $out "limits" . }}{{ end }}

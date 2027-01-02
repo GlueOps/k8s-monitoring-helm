@@ -68,11 +68,17 @@ thanos:
     downsampling_enabled: false
     # -- max compaction level (3 = 2-day blocks; empty = Thanos default 4 = 14-day blocks, required for 1h downsampling)
     max_compaction_level: 3
-    # -- compactor scratch disk; must fit the largest compaction (~2 days of blocks in + out at level 3)
+    # -- disk space of the compactor on its node, reserved for it. Must fit the largest compaction (~2 days of blocks in + out at
+    # level 3): past it, the kubelet evicts the pod.
     disk_size: 20Gi
     # -- merge the two HA Prometheus replicas' blocks into one copy in the bucket (~halves storage). Experimental
     # upstream and irreversible for merged blocks: back up / version the bucket before enabling on a cluster with history.
     dedup_enabled: false
+  store_gateway:
+    # -- disk space of the store gateway on its node, reserved for it. It holds the index headers of all blocks, and past it the
+    # kubelet evicts the pod. A test cluster used 42 MiB for 5 days of metrics. While a new pod reads them, Grafana shows older metrics
+    # as missing.
+    disk_size: 5Gi
   # -- filled by the platform chart (platform-helm-chart-platform values `thanos.storage`, from terraform
   # `thanos_storage`). Deliberately empty: Helm map-merges values, so any default key here would leak into every
   # tenant's Thanos config. https://thanos.io/tip/thanos/storage.md/

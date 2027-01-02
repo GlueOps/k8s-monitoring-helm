@@ -200,12 +200,13 @@ after 5 days, so use it only to test.
 | tempo.kafka.sizeLimit | string | `"10Gi"` | emptyDir sizeLimit of the broker's log dir, and its ephemeral-storage request, so that the scheduler picks a node with room for it; the kubelet evicts the pod past it |
 | tempo.storage | object | `{}` | filled by the platform chart (`tempo.storage`, from terraform `tempo_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/tempo/latest/configuration/#storage |
 | thanos.compactor.dedup_enabled | bool | `false` | merge the two HA Prometheus replicas' blocks into one copy in the bucket (~halves storage). Experimental upstream and irreversible for merged blocks: back up / version the bucket before enabling on a cluster with history. |
-| thanos.compactor.disk_size | string | `"20Gi"` | compactor scratch disk; must fit the largest compaction (~2 days of blocks in + out at level 3) |
+| thanos.compactor.disk_size | string | `"20Gi"` | disk space of the compactor on its node, reserved for it. Must fit the largest compaction (~2 days of blocks in + out at level 3): past it, the kubelet evicts the pod. |
 | thanos.compactor.downsampling_enabled | bool | `false` | create 5m/1h downsampled blocks (needed for long-range queries over months/years) |
 | thanos.compactor.max_compaction_level | int | `3` | max compaction level (3 = 2-day blocks; empty = Thanos default 4 = 14-day blocks, required for 1h downsampling) |
 | thanos.compactor.retention_1h | string | `"15d"` |  |
 | thanos.compactor.retention_5m | string | `"15d"` |  |
 | thanos.compactor.retention_raw | string | `"15d"` | raw / 5m / 1h retention in the bucket. With downsampling disabled no 5m/1h blocks are created; keep their retention equal to raw so any existing downsampled blocks are cleaned up too ("0d" would mean keep forever). |
 | thanos.storage | object | `{}` | filled by the platform chart (platform-helm-chart-platform values `thanos.storage`, from terraform `thanos_storage`). Deliberately empty: Helm map-merges values, so any default key here would leak into every tenant's Thanos config. https://thanos.io/tip/thanos/storage.md/ |
+| thanos.store_gateway.disk_size | string | `"5Gi"` | disk space of the store gateway on its node, reserved for it. It holds the index headers of all blocks, and past it the kubelet evicts the pod. A test cluster used 42 MiB for 5 days of metrics. While a new pod reads them, Grafana shows older metrics as missing. |
 
 Managed by github-org-manager
