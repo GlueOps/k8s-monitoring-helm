@@ -27,7 +27,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/grafana-community/helm-charts
     chart: loki
-    targetRevision: 22.6.1
+    targetRevision: 22.7.0
     helm:
       skipCrds: true   # the rollout-operator subchart ships crds/; CRDs come from platform-crds
       parameters:
