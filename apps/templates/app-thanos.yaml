@@ -35,7 +35,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/thanos-community/helm-charts
     chart: thanos
-    targetRevision: 0.48.0
+    targetRevision: 0.64.0
     helm:
       skipCrds: true
       values: |-
@@ -46,7 +46,7 @@ spec:
           image:
             registry: {{ .Values.base_registries.quay_io }}
             repository: thanos/thanos
-            tag: v0.42.4
+            tag: v0.42.5
           objstore:
             createSecret: true
             secretName: glueops-core-thanos-objstore

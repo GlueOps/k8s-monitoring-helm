@@ -124,7 +124,7 @@ after 5 days, so use it only to test.
 | captain_domain | string | `"placeholder_captain_domain"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"dockerhub.repo.gpkg.io"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.repository | string | `"grafana/grafana"` |  |
-| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2"` |  |
+| container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7"` |  |
 | dex.grafana.client_secret | string | `"placeholder_dex_grafana_client_secret"` | Specify a unique password here. This will be used to connect grafana via OAuth to the Dex IDP. You can create one with in bash `openssl rand -base64 32` |
 | glueops_node_and_tolerations.nodeSelector."glueops.dev/role" | string | `"glueops-platform"` |  |
 | glueops_node_and_tolerations.tolerations[0].effect | string | `"NoSchedule"` |  |
@@ -168,7 +168,7 @@ after 5 days, so use it only to test.
 | otel.manager.autoInstrumentationImage.python.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python"` |  |
 | otel.manager.autoInstrumentationImage.python.tag | string | `"0.67b1@sha256:7be56a8b03297e3a5ad2c39fc1359e157bdd94cdc776743e4059bdf3e60ca68d"` |  |
 | otel.manager.collectorImage.repository | string | `"dockerhub.repo.gpkg.io/otel/opentelemetry-collector-contrib"` |  |
-| otel.manager.collectorImage.tag | string | `"0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f"` |  |
+| otel.manager.collectorImage.tag | string | `"0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"` |  |
 | otel.manager.image.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/opentelemetry-operator"` |  |
 | otel.manager.image.tag | string | `"v0.165.0@sha256:9e842bba0132797da1b75d1baafd00ac14a1047155ce0d4fab02ab4ed8db59f6"` |  |
 | otel.manager.opampBridgeImage.repository | string | `""` |  |
