@@ -21,7 +21,6 @@ before the platform chart. No Application in `apps/` may render a CRD:
 | `glueops-core-tempo` | tempo-distributed | `helm.skipCrds: true` |
 | `glueops-core-thanos`, `glueops-core-grafana-admin`, `glueops-core-grafana-dev` | thanos (thanos-community), grafana (grafana-community) | `helm.skipCrds: true` (no CRDs upstream; the thanos chart's optional kube-prometheus-stack subchart stays disabled) |
 | `glueops-core-grafana-dashboards` | grafana-dashboards (GlueOps/grafana-dashboards-helm) | `helm.skipCrds: true` (no CRDs upstream) |
-| `glueops-core-loki-alert-group-controller` | app | ships only the `CompositeController`; the `LokiAlertRuleGroup` CRD is in the bundle |
 | `glueops-core-alerts`, `glueops-core-ip-agg-streams`, `glueops-core-otel-collector` | app, app, otel-resources (GlueOps/otel-resources-helm) | no CRDs, nothing to suppress |
 
 `hack/check-no-crds.sh` renders every Application's source the way Argo CD would (following app-of-apps children)
@@ -40,6 +39,36 @@ an agent that no longer fits the operator only shows as missing data.
 Note: the bundle serves `OpenTelemetryCollector` **only as `v1beta1`** (upstream stopped serving
 `v1alpha1` in v0.164.0). Everything deployed from `GlueOps/otel-resources-helm` is
 `v1beta1`.
+
+## Alerts on logs
+
+Loki loads alert rules from every ConfigMap with the label `loki_rule`, in any namespace. A change is active within about two
+minutes, and the alert goes to the same Alertmanager as the metric alerts. Grafana lists the rules under Alerting.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-log-alerts
+  labels:
+    loki_rule: ""
+data:
+  shop.yaml: |
+    groups:
+      - name: shop
+        rules:
+          - alert: CheckoutErrors
+            expr: sum(count_over_time({k8s_namespace_name="shop"} |= `ERROR` [5m])) > 10
+            for: 5m
+            labels:
+              namespace: shop   # the namespace of the AlertmanagerConfig that should send it
+```
+
+**One broken rule blocks every rule on the cluster.** New and changed rules stop loading, and after a restart of the ruler no log
+alert works until it is fixed. Check rules before you merge them, with `lokitool` from the
+[Loki releases](https://github.com/grafana/loki/releases): `lokitool rules check shop.yaml` (the rule file, not the ConfigMap).
+Every key of the ConfigMap is read as a rule file, so put nothing else in it, and delete a key instead of leaving it empty.
+The admin Grafana shows broken rules in the dashboard "Loki Overview".
 
 ## Thanos
 
@@ -96,9 +125,6 @@ after 5 days, so use it only to test.
 | container_images.app_kube_prometheus_stack.grafana.image.registry | string | `"dockerhub.repo.gpkg.io"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.repository | string | `"grafana/grafana"` |  |
 | container_images.app_kube_prometheus_stack.grafana.image.tag | string | `"13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2"` |  |
-| container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.registry | string | `"ghcr.repo.gpkg.io"` |  |
-| container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.repository | string | `"glueops/metacontroller-operator-loki-rule-group"` |  |
-| container_images.app_loki_alert_group_controller.loki_alert_group_controller.image.tag | string | `"50357243c2743adda4a4477888a1ea89cd9c0a9c@sha256:edf1ab4162db842452257540c9f5a20b4b79c9aaf78523e019f10f3a9338d038"` |  |
 | dex.grafana.client_secret | string | `"placeholder_dex_grafana_client_secret"` | Specify a unique password here. This will be used to connect grafana via OAuth to the Dex IDP. You can create one with in bash `openssl rand -base64 32` |
 | glueops_node_and_tolerations.nodeSelector."glueops.dev/role" | string | `"glueops-platform"` |  |
 | glueops_node_and_tolerations.tolerations[0].effect | string | `"NoSchedule"` |  |
@@ -124,7 +150,7 @@ after 5 days, so use it only to test.
 | loki.chunkConfig | object | `{"batchSize":2,"maxItemMemory":2,"parallelism":2,"replicas":1,"writebackBuffer":1000,"writebackParallelism":1,"writebackSizeLimit":"500MB"}` | the log chunk cache. Its size follows monitoring_resources.loki.chunks_cache. |
 | loki.retention_period | string | `"360h"` | how long logs are kept (limits_config.retention_period). Must be a multiple of 24h. |
 | loki.storage | object | `{}` | filled by the platform chart (`loki.storage`, from terraform `loki_storage`); empty for the same reason as thanos.storage. https://grafana.com/docs/loki/latest/configure/#storage_config |
-| monitoring_resources | object | `{"grafana":{"admin":{},"dashboard_sidecar":{},"dev":{}},"kafka":{"broker":{"cpu_request":"250m","memory_limit":"2Gi","memory_request":"1Gi"},"restart_clients":{"cpu_request":"10m","memory_limit":"128Mi","memory_request":"32Mi"}},"loki":{"alert_controller":{"cpu_request":"100m","memory_request":"128Mi"},"cache_exporter":{},"canary":{},"chunks_cache":{"cpu_request":"100m","memory_limit":"1229Mi","memory_request":"1229Mi"},"compactor":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"distributor":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"gateway":{},"gateway_exporter":{},"index_gateway":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"ingester":{"cpu_request":"100m","memory_limit":"2Gi","memory_request":"512Mi"},"pattern_ingester":{"cpu_request":"20m","memory_limit":"1Gi","memory_request":"64Mi"},"querier":{"cpu_request":"100m","memory_limit":"4Gi","memory_request":"512Mi"},"query_frontend":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"query_scheduler":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"results_cache":{"cpu_request":"100m","memory_limit":"256Mi","memory_request":"128Mi"},"ruler":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"}},"otel":{"collector":{"cpu_request":"50m","memory_limit":"512Mi","memory_request":"256Mi"},"ip_agg_streams":{"cpu_request":"50m","memory_limit":"384Mi","memory_request":"128Mi"},"operator":{"cpu_limit":"500m","cpu_request":"100m","memory_limit":"512Mi","memory_request":"64Mi"}},"prometheus":{"alertmanager":{"memory_request":"200Mi"},"config_reloader":{},"kube_state_metrics":{},"node_exporter":{},"operator":{},"server":{"memory_limit":"4Gi","memory_request":"2Gi"},"thanos_sidecar":{}},"tempo":{"backend_scheduler":{"cpu_request":"50m","memory_request":"64Mi"},"backend_worker":{"cpu_request":"100m","memory_request":"256Mi"},"block_builder":{"cpu_request":"100m","memory_request":"512Mi"},"cache":{},"distributor":{"cpu_request":"100m","memory_request":"256Mi"},"gateway":{"cpu_request":"50m","memory_request":"64Mi"},"live_store":{"cpu_request":"250m","memory_request":"1Gi"},"metrics_generator":{"cpu_request":"100m","memory_request":"256Mi"},"querier":{"cpu_request":"100m","memory_request":"256Mi"},"query_frontend":{"cpu_request":"50m","memory_request":"128Mi"}},"thanos":{"compactor":{"cpu_limit":"3","cpu_request":"100m","memory_limit":"2024Mi","memory_request":"512Mi"},"query":{"cpu_limit":"3","cpu_request":"100m","memory_limit":"2024Mi","memory_request":"1024Mi"},"store_gateway":{}}}` | CPU and memory of every container of the stack, per container (not per replica total). The platform chart passes what a cluster sets; everything else keeps the value below, and `{}` sets nothing. Each entry takes cpu_request, cpu_limit, memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit. Keep each request at or below its limit, also when one of them is a default: Kubernetes rejects the pod otherwise. For the Prometheus and Alertmanager pods the chart then does not render (memory), or the operator deletes the running pods (CPU). |
+| monitoring_resources | object | `{"grafana":{"admin":{},"dashboard_sidecar":{},"dev":{}},"kafka":{"broker":{"cpu_request":"250m","memory_limit":"2Gi","memory_request":"1Gi"},"restart_clients":{"cpu_request":"10m","memory_limit":"128Mi","memory_request":"32Mi"}},"loki":{"cache_exporter":{},"canary":{},"chunks_cache":{"cpu_request":"100m","memory_limit":"1229Mi","memory_request":"1229Mi"},"compactor":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"distributor":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"gateway":{},"gateway_exporter":{},"index_gateway":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"ingester":{"cpu_request":"100m","memory_limit":"2Gi","memory_request":"512Mi"},"pattern_ingester":{"cpu_request":"20m","memory_limit":"1Gi","memory_request":"64Mi"},"querier":{"cpu_request":"100m","memory_limit":"4Gi","memory_request":"512Mi"},"query_frontend":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"query_scheduler":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"results_cache":{"cpu_request":"100m","memory_limit":"256Mi","memory_request":"128Mi"},"ruler":{"cpu_request":"20m","memory_limit":"512Mi","memory_request":"64Mi"},"rules_sidecar":{"cpu_request":"10m","memory_limit":"256Mi","memory_request":"96Mi"}},"otel":{"collector":{"cpu_request":"50m","memory_limit":"512Mi","memory_request":"256Mi"},"ip_agg_streams":{"cpu_request":"50m","memory_limit":"384Mi","memory_request":"128Mi"},"operator":{"cpu_limit":"500m","cpu_request":"100m","memory_limit":"512Mi","memory_request":"64Mi"}},"prometheus":{"alertmanager":{"memory_request":"200Mi"},"config_reloader":{},"kube_state_metrics":{},"node_exporter":{},"operator":{},"server":{"memory_limit":"4Gi","memory_request":"2Gi"},"thanos_sidecar":{}},"tempo":{"backend_scheduler":{"cpu_request":"50m","memory_request":"64Mi"},"backend_worker":{"cpu_request":"100m","memory_request":"256Mi"},"block_builder":{"cpu_request":"100m","memory_request":"512Mi"},"cache":{},"distributor":{"cpu_request":"100m","memory_request":"256Mi"},"gateway":{"cpu_request":"50m","memory_request":"64Mi"},"live_store":{"cpu_request":"250m","memory_request":"1Gi"},"metrics_generator":{"cpu_request":"100m","memory_request":"256Mi"},"querier":{"cpu_request":"100m","memory_request":"256Mi"},"query_frontend":{"cpu_request":"50m","memory_request":"128Mi"}},"thanos":{"compactor":{"cpu_limit":"3","cpu_request":"100m","memory_limit":"2024Mi","memory_request":"512Mi"},"query":{"cpu_limit":"3","cpu_request":"100m","memory_limit":"2024Mi","memory_request":"1024Mi"},"store_gateway":{}}}` | CPU and memory of every container of the stack, per container (not per replica total). The platform chart passes what a cluster sets; everything else keeps the value below, and `{}` sets nothing. Each entry takes cpu_request, cpu_limit, memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit. Keep each request at or below its limit, also when one of them is a default: Kubernetes rejects the pod otherwise. For the Prometheus and Alertmanager pods the chart then does not render (memory), or the operator deletes the running pods (CPU). |
 | otel.collector.values | object | `{}` |  |
 | otel.config | string | `nil` |  |
 | otel.manager.autoInstrumentationImage.apacheHttpd.repository | string | `"ghcr.repo.gpkg.io/open-telemetry/opentelemetry-operator/autoinstrumentation-apache-httpd"` |  |

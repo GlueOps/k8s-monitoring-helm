@@ -144,22 +144,3 @@ spec:
                     description: 'Span metrics of {{ $o }} $labels.job {{ $c }} are over the collector''s cardinality limit; new route/status combinations lose their labels.'
                   labels:
                     namespace: glueops-core-alerts
-          # - |-
-          #   apiVersion: metacontroller.glueops.dev/v1alpha1
-          #   kind: LokiAlertRuleGroup
-          #   metadata:
-          #     name: glueops-service-external-secrets-secret-store-not-ready
-          #   spec:
-          #     name: glueops-service-external-secrets-secret-store-not-ready
-          #     rules:
-          #       - alert: glueops-service-external-secrets-secret-store-not-ready
-          #         expr: |
-          #           sum(
-          #             count_over_time({app="external-secrets"} | json | (error =~ ".*SecretStore .* is not ready.*")[1m])
-          #           ) > 0
-          #         for: 1m
-          #         annotations:
-          #           description: GlueOps service external secrets pod must be restarted due to secret store not ready state.
-          #         labels:
-          #           alertname: glueops-core-alerts
-          #           namespace: glueops-core-alerts
