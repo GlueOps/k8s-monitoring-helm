@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.23.0...v0.24.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* load log alert rules from ConfigMaps instead of a controller ([#639](https://github.com/GlueOps/k8s-monitoring-helm/issues/639))
+
+### Features
+
+* **deps:** update grafana-dashboards to 0.9.0 ([#641](https://github.com/GlueOps/k8s-monitoring-helm/issues/641)) ([970a7ee](https://github.com/GlueOps/k8s-monitoring-helm/commit/970a7ee8c04854758e04a51830f840855918fe9b))
+* load log alert rules from ConfigMaps instead of a controller ([#639](https://github.com/GlueOps/k8s-monitoring-helm/issues/639)) ([5adba82](https://github.com/GlueOps/k8s-monitoring-helm/commit/5adba829da5ccf4a2df6498c2254d565d71aeb8e))
+
 ## [0.23.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.22.0...v0.23.0) (2027-01-02)
 
 
