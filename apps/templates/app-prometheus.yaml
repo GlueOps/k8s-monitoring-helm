@@ -33,7 +33,7 @@ spec:
   source:
     repoURL: {{ .Values.base_registries.ghcr_io }}/prometheus-community/charts
     chart: kube-prometheus-stack
-    targetRevision: 93.1.1
+    targetRevision: 93.5.0
     helm:
       skipCrds: true
       values: |-
