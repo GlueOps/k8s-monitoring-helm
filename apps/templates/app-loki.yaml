@@ -192,7 +192,7 @@ spec:
             storage:
               type: local
               local:
-                directory: /var/loki-rules   # not /rules, which Loki uses as a scratch folder
+                directory: /var/loki-rules   # not /rules, Loki's default scratch folder
           storage:
           {{- toYaml .Values.loki.storage | nindent 12 }}
           # Both for Loki 4: it does not know boltdb_shipper, a chart default for an index type we do not use, and it

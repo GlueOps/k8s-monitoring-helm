@@ -67,7 +67,8 @@ data:
 **One broken rule blocks every rule on the cluster.** New and changed rules stop loading, and after a restart of the ruler no log
 alert works until it is fixed. Check rules before you merge them, with `lokitool` from the
 [Loki releases](https://github.com/grafana/loki/releases): `lokitool rules check shop.yaml` (the rule file, not the ConfigMap).
-The admin Grafana shows a broken rule in the dashboard "Loki Overview".
+Every key of the ConfigMap is read as a rule file, so put nothing else in it, and delete a key instead of leaving it empty.
+The admin Grafana shows broken rules in the dashboard "Loki Overview".
 
 ## Thanos
 
