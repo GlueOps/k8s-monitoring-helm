@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.24.0...v0.25.0) (2027-01-02)
+
+
+### Features
+
+* **deps:** update the monitoring stack to the newest versions ([#642](https://github.com/GlueOps/k8s-monitoring-helm/issues/642)) ([bddee25](https://github.com/GlueOps/k8s-monitoring-helm/commit/bddee25882228167757a0513d11b2adadd7eae6e))
+
 ## [0.24.0](https://github.com/GlueOps/k8s-monitoring-helm/compare/v0.23.0...v0.24.0) (2027-01-02)
 
 
