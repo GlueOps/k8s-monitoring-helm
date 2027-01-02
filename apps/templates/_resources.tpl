@@ -26,3 +26,13 @@
 {{- $mib := include "monitoring.mib" . | int }}
 {{- min (divf $mib 1.2 | int) (sub $mib 128) }}
 {{- end }}
+
+{{/* The Prometheus operator deletes the running pods when a request is above its limit, so stop here instead. */}}
+{{- define "monitoring.checkOperatorPods" -}}
+{{- range $name := list "server" "alertmanager" "thanos_sidecar" "config_reloader" }}
+{{- $e := get $.Values.monitoring_resources.prometheus $name }}
+{{- if and $e.memory_request $e.memory_limit (gt (include "monitoring.mib" $e.memory_request | int) (include "monitoring.mib" $e.memory_limit | int)) }}
+{{- fail (printf "monitoring_resources.prometheus.%s: memory_request %s is above memory_limit %s" $name $e.memory_request $e.memory_limit) }}
+{{- end }}
+{{- end }}
+{{- end }}

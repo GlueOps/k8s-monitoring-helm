@@ -230,15 +230,15 @@ tempo:
 # -- CPU and memory of every container of the stack, per container (not per replica total). The platform chart passes what
 # a cluster sets; everything else keeps the value below, and `{}` sets nothing. Each entry takes cpu_request, cpu_limit,
 # memory_request and memory_limit. Kafka's heap and the size of the caches follow memory_limit. Keep each request at or below
-# its limit, also when one of them is a default: Kubernetes rejects the pod otherwise, and the operator then deletes the running
-# Prometheus or Alertmanager.
+# its limit, also when one of them is a default: Kubernetes rejects the pod otherwise. In the Prometheus and Alertmanager pods the
+# operator would then delete the running pods, so the chart does not render when a memory request there is above its limit.
 monitoring_resources:
   prometheus:
     # Memory follows the number of series.
     server: {memory_request: 2Gi, memory_limit: 4Gi}
     thanos_sidecar: {}
-    # The operator requests 200Mi when this is not set.
-    alertmanager: {}
+    # The operator requests this much when nothing is set.
+    alertmanager: {memory_request: 200Mi}
     # in the Prometheus and Alertmanager pods
     config_reloader: {}
     operator: {}
